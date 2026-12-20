@@ -209,12 +209,8 @@ export function createUI({ world }) {
           <p class="meta"></p>
         </div>
       </div>
-      <button type="button" class="add-items-btn add-items-primary" id="add-items"></button>
-      <button type="button" class="memorial-note-btn" id="leave-note"></button>
-      <div class="photo-strip" id="photo-strip"></div>
-      <p class="note-copy" id="photo-slot-note"></p>
-      <button type="button" class="ghost-btn wide" id="add-more-photos">Add More Photos &amp; Videos</button>
       <p class="tribute-copy"></p>
+      <div class="photo-strip" id="photo-strip"></div>
       <p class="place-line"></p>
       <div class="counts"></div>
       <p class="note-copy">Lighting a lantern, leaving a simple carrot, apple, or wildflowers, and signing the guestbook are free.</p>
@@ -251,6 +247,12 @@ export function createUI({ world }) {
           <button type="submit" class="solid-btn wide">Sign the guestbook</button>
         </form>
         <div id="guestbook-notes">${notes || `<p class="lede">Be the first to leave a kind word.</p>`}</div>
+      </section>
+      <section class="memorial-bottom-actions" id="memorial-bottom-actions" aria-label="Leave something for this horse">
+        <button type="button" class="add-items-btn add-items-primary" id="add-items"></button>
+        <button type="button" class="memorial-note-btn" id="leave-note"></button>
+        <p class="note-copy" id="photo-slot-note"></p>
+        <button type="button" class="ghost-btn wide" id="add-more-photos">Add More Photos &amp; Videos</button>
       </section>
     `;
 
