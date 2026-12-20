@@ -1007,3 +1007,26 @@ legend { padding: 0 4px; font-weight: 700; }
 .memory-video-item { margin: 0; display: grid; gap: 6px; }
 .memory-video-item video { display: block; width: 100%; max-height: 420px; border-radius: 12px; background: #14100d; box-shadow: 0 0 0 3px #1c1c1f, 0 6px 18px rgba(0, 0, 0, 0.25); }
 .memory-video-caption { margin: 0; }
+
+
+/* Clear, easy-to-tap button in the memorial viewer to add items for this horse */
+.add-items-primary {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin: 2px 0 12px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: #5a3b24;
+  color: #f8efe0;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0 6px 16px rgba(60, 38, 20, 0.22);
+}
+.add-items-primary:hover,
+.add-items-primary:focus-visible {
+  background: #6b472c;
+  border-color: transparent;
+}

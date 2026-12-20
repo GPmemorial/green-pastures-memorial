@@ -20,6 +20,7 @@ import {
   TRIBUTE_KINDS,
   BARN_SLOTS,
   PADDOCK_SLOTS,
+  PASTURE_SLOTS,
   get,
   run,
 } from "./db.js";
@@ -66,6 +67,9 @@ function validEmail(value) {
 function placeLabel(memorial) {
   if (memorial.location === "paddock") {
     return `paddock fence post ${memorial.slotIndex + 1}`;
+  }
+  if (memorial.location === "pasture") {
+    return `pasture fence post ${memorial.slotIndex + 1}`;
   }
   return `barn stall ${memorial.slotIndex + 1}`;
 }
@@ -475,6 +479,7 @@ app.get("/api/slots", async (_req, res) => {
   res.json({
     barn: { total: BARN_SLOTS, next: await nextSlot("barn") },
     paddock: { total: PADDOCK_SLOTS, next: await nextSlot("paddock") },
+    pasture: { total: PASTURE_SLOTS, next: await nextSlot("pasture") },
   });
 });
 
@@ -486,7 +491,7 @@ app.post(
     const birthYear = clean(req.body.birthYear, 12);
     const passingYear = clean(req.body.passingYear, 12);
     const tribute = cleanMultiline(req.body.tribute, 1200);
-    const location = req.body.location === "paddock" ? "paddock" : "barn";
+    const location = ["paddock", "pasture"].includes(req.body.location) ? req.body.location : "barn";
     const doorStyle = DOOR_STYLES.includes(req.body.doorStyle) ? req.body.doorStyle : "classic-oak";
     const goldenGlow = req.body.goldenGlow === "1" || req.body.goldenGlow === "true" ? 1 : 0;
     const email = clean(req.body.email, 120).toLowerCase();
@@ -507,8 +512,10 @@ app.post(
       res.status(409).json({
         error:
           location === "barn"
-            ? "Every barn stall is spoken for just now. A paddock plaque may still be open."
-            : "Every paddock plaque is spoken for just now. A barn stall may still be open.",
+            ? "Every barn stall is spoken for just now. A paddock or pasture fence post may still be open."
+            : location === "paddock"
+              ? "Every paddock fence post is spoken for just now. A barn stall or pasture fence post may still be open."
+              : "Every pasture fence post is spoken for just now. A barn stall or paddock fence post may still be open.",
       });
       return;
     }

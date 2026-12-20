@@ -3,6 +3,7 @@ import { all, exec, get, run, usesPostgres } from "./sql.js";
 
 export const BARN_SLOTS = 16;
 export const PADDOCK_SLOTS = 12;
+export const PASTURE_SLOTS = 8;
 export const DOOR_STYLES = [
   "classic-oak",
   "dark-walnut",
@@ -277,7 +278,7 @@ export function tokenMatches(row, token) {
 }
 
 export async function nextSlot(location) {
-  const limit = location === "barn" ? BARN_SLOTS : PADDOCK_SLOTS;
+  const limit = location === "barn" ? BARN_SLOTS : location === "pasture" ? PASTURE_SLOTS : PADDOCK_SLOTS;
   const used = new Set(
     (await all(`SELECT slot_index FROM memorials WHERE location = ?`, [location])).map((row) =>
       Number(row.slot_index)

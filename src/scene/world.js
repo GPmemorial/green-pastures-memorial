@@ -32,6 +32,12 @@ export function doorStyleLabel(style) {
   return PLACE_LABEL[style] || "Barn door";
 }
 
+// [x, z] posts along the far fence of the pasture (z = 66), clear of the pasture trees.
+export const PASTURE_SPOTS = [
+  [-12.6, 64.3], [-9.0, 64.3], [-5.4, 64.3], [-1.9, 64.3],
+  [1.9, 64.3], [5.4, 64.3], [9.0, 64.3], [12.6, 64.3],
+];
+
 export function slotPose(location, slotIndex) {
   if (location === "barn") {
     const side = slotIndex % 2 === 0 ? -1 : 1;
@@ -47,6 +53,20 @@ export function slotPose(location, slotIndex) {
       standZ: z,
       lookX: side * 2.28,
       lookZ: z,
+    };
+  }
+  if (location === "pasture") {
+    // Pasture memorials stand on posts along the far pasture fence, facing back down the path.
+    const spot = PASTURE_SPOTS[Math.min(Math.max(slotIndex, 0), PASTURE_SPOTS.length - 1)];
+    return {
+      x: spot[0],
+      y: 0,
+      z: spot[1],
+      yaw: Math.PI,
+      standX: spot[0],
+      standZ: spot[1] - 3.0,
+      lookX: spot[0],
+      lookZ: spot[1],
     };
   }
   const side = slotIndex % 2 === 0 ? -1 : 1;
@@ -754,7 +774,9 @@ export function createWorld(canvas, hooks = {}) {
   let walkTarget = null;
   let jumping = null;
   const keys = new Set();
-  const pointer = { down: false, x: 0, y: 0, moved: 0, id: null };
+  // Generous tap tolerance so a slightly shaky finger on a phone still counts as a tap.
+  const TAP_SLOP = 16;
+  const pointer = { down: false, x: 0, y: 0, startX: 0, startY: 0, moved: 0, maxDist: 0, id: null, type: "mouse" };
   const clock = new THREE.Clock();
   let currentPlace = "barn";
 
@@ -1146,7 +1168,7 @@ export function createWorld(canvas, hooks = {}) {
   }
 
   function hangSlots(location, doorStyle) {
-    if (location === "paddock") {
+    if (location !== "barn") {
       return [
         { x: -0.62, y: 1.92, z: 0.26 },
         { x: 0.62, y: 1.7, z: 0.26 },
@@ -1390,8 +1412,8 @@ export function createWorld(canvas, hooks = {}) {
     return group;
   }
 
-  function makePaddockMemorial(memorial, slotIndex, occupied) {
-    const pose = slotPose("paddock", slotIndex);
+  function makePaddockMemorial(memorial, slotIndex, occupied, location = "paddock") {
+    const pose = slotPose(location, slotIndex);
     const group = new THREE.Group();
     group.position.set(pose.x, 0, pose.z);
     group.rotation.y = pose.yaw;
@@ -1444,7 +1466,7 @@ export function createWorld(canvas, hooks = {}) {
         new THREE.MeshBasicMaterial({ visible: false })
       );
       hit.position.set(0, 1.0, 0.1);
-      hit.userData = { empty: { location: "paddock", slotIndex } };
+      hit.userData = { empty: { location, slotIndex } };
       group.add(hit);
       clickables.push(hit);
     }
@@ -1463,6 +1485,7 @@ export function createWorld(canvas, hooks = {}) {
     }
     const barnUsed = new Map(list.filter((m) => m.location === "barn").map((m) => [m.slotIndex, m]));
     const paddockUsed = new Map(list.filter((m) => m.location === "paddock").map((m) => [m.slotIndex, m]));
+    const pastureUsed = new Map(list.filter((m) => m.location === "pasture").map((m) => [m.slotIndex, m]));
     for (let i = 0; i < 16; i += 1) {
       const memorial = barnUsed.get(i);
       const barnMemorial = memorial ? makeBarnMemorial(memorial) : makeEmptyBarn(i);
@@ -1472,9 +1495,15 @@ export function createWorld(canvas, hooks = {}) {
     for (let i = 0; i < 12; i += 1) {
       memorialRoot.add(makePaddockMemorial(paddockUsed.get(i), i, Boolean(paddockUsed.get(i))));
     }
+    // Pasture posts appear once a horse rests there, so the empty pasture stays open.
+    for (let i = 0; i < PASTURE_SPOTS.length; i += 1) {
+      if (pastureUsed.get(i)) memorialRoot.add(makePaddockMemorial(pastureUsed.get(i), i, true, "pasture"));
+    }
   }
 
   const raycaster = new THREE.Raycaster();
+  // Barn stalls live on the indoor layer (1); test every layer so aisle portraits are tappable.
+  raycaster.layers.enableAll();
   const ndc = new THREE.Vector2();
   const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
@@ -1496,7 +1525,11 @@ export function createWorld(canvas, hooks = {}) {
     pointer.down = true;
     pointer.x = event.clientX;
     pointer.y = event.clientY;
+    pointer.startX = event.clientX;
+    pointer.startY = event.clientY;
     pointer.moved = 0;
+    pointer.maxDist = 0;
+    pointer.type = event.pointerType || "mouse";
     pointer.id = event.pointerId;
     canvas.setPointerCapture?.(event.pointerId);
   }
@@ -1506,9 +1539,10 @@ export function createWorld(canvas, hooks = {}) {
     const dx = event.clientX - pointer.x;
     const dy = event.clientY - pointer.y;
     pointer.moved += Math.hypot(dx, dy);
+    pointer.maxDist = Math.max(pointer.maxDist, Math.hypot(event.clientX - pointer.startX, event.clientY - pointer.startY));
     pointer.x = event.clientX;
     pointer.y = event.clientY;
-    if (pointer.moved > 6) {
+    if (pointer.maxDist > TAP_SLOP) {
       yaw -= dx * 0.005;
       pitch -= dy * 0.004;
       pitch = THREE.MathUtils.clamp(pitch, -1.05, 0.85);
@@ -1517,11 +1551,15 @@ export function createWorld(canvas, hooks = {}) {
     }
   }
 
-  function onPointerUp(event) {
+  function onPointerUp(event, cancelled = false) {
     if (!pointer.down) return;
     pointer.down = false;
-    if (pointer.moved > 8) return;
-    const hit = pick(event.clientX, event.clientY);
+    if (pointer.id != null && event.pointerId != null && event.pointerId !== pointer.id) return;
+    const endDist = Math.hypot(event.clientX - pointer.startX, event.clientY - pointer.startY);
+    if (Math.max(pointer.maxDist, endDist) > TAP_SLOP) return;
+    // Use where the finger first landed; a small wobble on release should not move the target.
+    const hit = pick(pointer.startX, pointer.startY);
+    if (cancelled && (!hit || hit.walk)) return;
     if (!hit) return;
     if (hit.memorialId) {
       hooks.onSelectMemorial?.(hit.memorialId);
@@ -1540,9 +1578,7 @@ export function createWorld(canvas, hooks = {}) {
   canvas.addEventListener("pointerdown", onPointerDown);
   canvas.addEventListener("pointermove", onPointerMove);
   canvas.addEventListener("pointerup", onPointerUp);
-  canvas.addEventListener("pointercancel", () => {
-    pointer.down = false;
-  });
+  canvas.addEventListener("pointercancel", (event) => onPointerUp(event, true));
 
   window.addEventListener("keydown", (event) => {
     if (event.target && ["INPUT", "TEXTAREA", "SELECT"].includes(event.target.tagName)) return;

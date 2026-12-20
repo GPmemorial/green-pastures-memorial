@@ -31,8 +31,9 @@ function yearsOf(memorial) {
 }
 
 function placeOf(memorial) {
-  if (memorial.location === "paddock") return "Paddock gate / fence post";
-  return `Barn stall · ${doorStyleLabel(memorial.doorStyle)}`;
+  if (memorial.location === "paddock") return "Paddock Gate · fence post";
+  if (memorial.location === "pasture") return "Pasture · fence post";
+  return `Barn Aisle · ${doorStyleLabel(memorial.doorStyle)}`;
 }
 
 async function thumbFor(memorial) {
@@ -156,7 +157,7 @@ export function createUI({ world }) {
       text.innerHTML = `<strong></strong><span></span>`;
       text.querySelector("strong").textContent = memorial.horseName;
       text.querySelector("span").textContent = `${yearsOf(memorial)} · ${
-        memorial.location === "barn" ? "Barn" : "Pasture"
+        memorial.location === "barn" ? "Barn Aisle" : memorial.location === "paddock" ? "Paddock Gate" : "Pasture"
       }`;
       btn.append(img, text);
       btn.addEventListener("click", () => openMemorial(memorial.id, { walk: true }));
@@ -204,8 +205,8 @@ export function createUI({ world }) {
           <h2></h2>
           <p class="meta"></p>
         </div>
-        <button type="button" class="add-items-btn" id="add-items">Add Items</button>
       </div>
+      <button type="button" class="add-items-btn add-items-primary" id="add-items"></button>
       <div class="photo-strip" id="photo-strip"></div>
       <p class="note-copy" id="photo-slot-note"></p>
       <button type="button" class="ghost-btn wide" id="add-more-photos">Add More Photos &amp; Videos</button>
@@ -359,6 +360,7 @@ export function createUI({ world }) {
         : "The main portrait is free. Extra photos are an optional add-on.";
 
     body.querySelector("#add-more-photos").addEventListener("click", () => openPhotoModal(memorial));
+    body.querySelector("#add-items").textContent = `Leave a Gift / Add Items for ${memorial.horseName}`;
     body.querySelector("#add-items").addEventListener("click", () => openShop(memorial));
     body.querySelector("#open-shop").addEventListener("click", () => openShop(memorial));
 
@@ -558,9 +560,19 @@ export function createUI({ world }) {
     }
   }
 
+  const OUTDOOR_NOTES = {
+    paddock: "Paddock Gate memorials rest on a fence post by the paddock gate, with a lantern hook for keepsakes.",
+    pasture: "Pasture memorials rest on a fence post along the pasture fence, with a lantern hook for keepsakes.",
+  };
+
   function syncDoorField() {
     const location = document.querySelector('#add-form input[name="location"]:checked')?.value;
     $("door-style-field").hidden = location !== "barn";
+    const note = $("location-note");
+    if (note) {
+      note.textContent = OUTDOOR_NOTES[location] || "";
+      note.hidden = !OUTDOOR_NOTES[location];
+    }
   }
 
   function showCreated(result) {
@@ -782,6 +794,7 @@ export function createUI({ world }) {
     $("shop-grid").hidden = false;
     $("shop-tabs").hidden = false;
     $("shop-modal").hidden = false;
+    $("shop-title").textContent = memorial?.horseName ? `Tack & Tribute Shop for ${memorial.horseName}` : "Tack & Tribute Shop";
     renderShop();
   }
 
@@ -1380,7 +1393,7 @@ export function createUI({ world }) {
   const coarse = window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 721;
   $("mobile-nav").hidden = !coarse;
   $("hint").textContent = coarse
-    ? "Tap the ground to walk · Tap a stall or plaque to visit"
+    ? "Tap the ground to walk · Tap a photo or stall to visit"
     : "WASD or arrows to walk · Drag to look · Click a memorial";
 
   setTimeout(() => $("hint").classList.add("fade"), 7000);

@@ -43,7 +43,7 @@
         </div>
       </header>
 
-      <p class="hint" id="hint">Drag to look · Tap a stall or plaque to visit</p>
+      <p class="hint" id="hint">Drag to look · Tap a photo or stall to visit</p>
 
       <nav class="jump-bar" aria-label="Quick places">
         <button type="button" data-jump="barn">Barn Aisle</button>
@@ -123,13 +123,18 @@
               <legend>Where should they rest?</legend>
               <label class="choice">
                 <input type="radio" name="location" value="barn" checked />
-                Barn stall door
+                Barn Aisle
               </label>
               <label class="choice">
                 <input type="radio" name="location" value="paddock" />
-                Paddock gate / fence post
+                Paddock Gate
+              </label>
+              <label class="choice">
+                <input type="radio" name="location" value="pasture" />
+                Pasture
               </label>
             </fieldset>
+            <p class="fine location-note" id="location-note" hidden></p>
 
             <fieldset id="door-style-field">
               <legend>Stall door style</legend>
