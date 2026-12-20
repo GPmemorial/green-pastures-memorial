@@ -168,7 +168,7 @@ button, input, textarea, select {
 .hint {
   position: fixed;
   left: 50%;
-  bottom: calc(78px + var(--safe-bottom));
+  bottom: calc(112px + var(--safe-bottom));
   transform: translateX(-50%);
   z-index: 11;
   margin: 0;
@@ -186,7 +186,7 @@ button, input, textarea, select {
 .jump-bar {
   position: fixed;
   left: 50%;
-  bottom: calc(16px + var(--safe-bottom));
+  bottom: calc(56px + var(--safe-bottom));
   transform: translateX(-50%);
   z-index: 12;
   display: flex;
@@ -665,10 +665,12 @@ legend { padding: 0 4px; font-weight: 700; }
 
 .legal p { line-height: 1.5; }
 
+/* Privacy / Terms sit centered below the Barn Aisle | Paddock Gate | Pasture pill */
 .site-footer {
   position: fixed;
-  left: 12px;
-  bottom: calc(14px + var(--safe-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(12px + var(--safe-bottom));
   z-index: 12;
   display: flex;
   gap: 10px;
@@ -808,14 +810,15 @@ legend { padding: 0 4px; font-weight: 700; }
     text-align: center;
   }
   .panel, .drawer { width: 100%; }
-  .jump-bar { bottom: calc(12px + var(--safe-bottom)); }
+  .jump-bar { bottom: calc(50px + var(--safe-bottom)); }
   .jump-bar button { white-space: nowrap; font-size: 12px; padding: 8px 10px; }
-  .mobile-nav { bottom: calc(128px + var(--safe-bottom)); }
+  .mobile-nav { bottom: calc(104px + var(--safe-bottom)); }
   .site-footer {
     left: 50%;
     right: auto;
     transform: translateX(-50%);
-    bottom: calc(64px + var(--safe-bottom));
+    bottom: calc(10px + var(--safe-bottom));
+    padding: 6px 10px;
   }
   .top-actions { gap: 6px; }
   #btn-add, #btn-horses { padding: 8px 9px; font-size: 12px; }
