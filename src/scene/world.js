@@ -899,15 +899,15 @@ export function createWorld(canvas, hooks = {}) {
 
   // Soft sitting horse plushie in a classic coat color.
   const PLUSH_COATS = {
-    "plush-chestnut": { coat: 0xa8562b, mane: 0x6e3418, legs: 0xa8562b, muzzle: 0x8a4523, marking: "star-blaze" },
-    "plush-bay": { coat: 0x7a3f22, mane: 0x1d1612, legs: 0x241b16, muzzle: 0x3a241a, marking: null },
-    "plush-black": { coat: 0x26232a, mane: 0x141216, legs: 0x1d1a20, muzzle: 0x1d1a20, marking: "star" },
-    "plush-gray": { coat: 0xb9bcc2, mane: 0xe3e5e9, legs: 0xa9adb4, muzzle: 0x9a9ea6, marking: "dapple" },
-    "plush-palomino": { coat: 0xd9ad5c, mane: 0xf3e6c0, legs: 0xd9ad5c, muzzle: 0xc79a50, marking: null },
-    "plush-buckskin": { coat: 0xc9a466, mane: 0x2a211a, legs: 0x3a2e24, muzzle: 0x4a3a2c, marking: null },
-    "plush-paint": { coat: 0x7b4a2c, mane: 0x3a261a, legs: 0xf1ece2, muzzle: 0xe9c9bd, marking: "paint" },
-    "plush-appaloosa": { coat: 0x9c5a34, mane: 0x4a2c1c, legs: 0x8c5030, muzzle: 0xd8b9ad, marking: "blanket" },
-    "plush-cremello": { coat: 0xf3efe6, mane: 0xfbf8f0, legs: 0xf3efe6, muzzle: 0xe7b3ad, marking: null },
+    "plush-chestnut": { coat: 0xa8562b, mane: 0xf2e3bf, legs: 0xa8562b, muzzle: 0x8a4523, hoof: 0x4a2c1c, marking: "star-blaze" },
+    "plush-bay": { coat: 0x7a3f22, mane: 0x1d1612, legs: 0x241b16, muzzle: 0x3a241a, hoof: 0x17110e, marking: null },
+    "plush-black": { coat: 0x26232a, mane: 0x141216, legs: 0x1d1a20, muzzle: 0x1d1a20, hoof: 0x121014, marking: "star" },
+    "plush-gray": { coat: 0xb9bcc2, mane: 0xe3e5e9, legs: 0xa9adb4, muzzle: 0x9a9ea6, hoof: 0x6f747c, marking: "dapple" },
+    "plush-palomino": { coat: 0xd9ad5c, mane: 0xf3e6c0, legs: 0xd9ad5c, muzzle: 0xc79a50, hoof: 0x8a6532, marking: null },
+    "plush-buckskin": { coat: 0xc9a466, mane: 0x2a211a, legs: 0x3a2e24, muzzle: 0x4a3a2c, hoof: 0x221a14, marking: null },
+    "plush-paint": { coat: 0x7b4a2c, mane: 0x3a261a, legs: 0xf1ece2, muzzle: 0xe9c9bd, hoof: 0x5a3a28, marking: "paint" },
+    "plush-appaloosa": { coat: 0x9c5a34, mane: 0xefe6d6, legs: 0x8c5030, muzzle: 0xd8b9ad, hoof: 0x4e2e1d, marking: "blanket" },
+    "plush-cremello": { coat: 0xf3efe6, mane: 0xfbf8f0, legs: 0xf3efe6, muzzle: 0xe7b3ad, hoof: 0xcdbfae, marking: null },
   };
 
   function plushHorse(itemId) {
@@ -917,6 +917,7 @@ export function createWorld(canvas, hooks = {}) {
     const coat = soft(c.coat);
     const maneMat = soft(c.mane);
     const legMat = soft(c.legs);
+    const hoofMat = soft(c.hoof ?? 0x3a2418);
     const white = soft(0xf6f2ea);
     const add = (mesh, x, y, z, sx = 1, sy = 1, sz = 1) => {
       mesh.position.set(x, y, z);
@@ -926,107 +927,130 @@ export function createWorld(canvas, hooks = {}) {
       return mesh;
     };
     const ball = (r, m = coat, seg = 18) => new THREE.Mesh(new THREE.SphereGeometry(r, seg, seg), m);
+    const capsule = (r, len, m, seg = 12) => new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 4, seg), m);
 
-    // seated body: round rump on the ground, chest lifted
-    add(ball(0.13), 0, 0.13, -0.03, 1.05, 0.95, 1.2);
-    add(ball(0.1), 0, 0.2, 0.06, 0.95, 1.0, 0.9);
-    // folded back legs / haunches at the sides
-    add(ball(0.06, legMat), -0.11, 0.065, -0.05, 0.8, 0.9, 1.5);
-    add(ball(0.06, legMat), 0.11, 0.065, -0.05, 0.8, 0.9, 1.5);
-    // stubby front legs stretched forward
+    // plump seated hindquarters resting on the ground, chest lifted
+    add(ball(0.135), 0, 0.125, -0.04, 1.12, 0.92, 1.05);
+    add(ball(0.1), 0, 0.19, 0.05, 0.92, 1.05, 0.85);
+    // folded hind legs at the sides, each ending in a round plush hoof pad facing forward
     for (const sx of [-1, 1]) {
-      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.09, 4, 10), legMat);
-      leg.rotation.x = Math.PI / 2 - 0.25;
-      add(leg, sx * 0.05, 0.04, 0.13);
-      add(ball(0.032, legMat, 12), sx * 0.05, 0.032, 0.2, 1, 0.8, 1.1);
+      add(ball(0.062, legMat, 14), sx * 0.118, 0.062, -0.02, 0.75, 0.95, 1.45);
+      add(ball(0.046, hoofMat, 14), sx * 0.118, 0.045, 0.075, 1.0, 0.78, 0.6);
     }
-    // neck and head
-    const neck = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.09, 4, 12), coat);
-    neck.rotation.x = 0.45;
-    add(neck, 0, 0.31, 0.1);
-    add(ball(0.065), 0, 0.4, 0.15, 0.95, 1.0, 1.0);
-    // rounded cheeks for a softer, fuller face
-    add(ball(0.04, coat, 14), -0.036, 0.388, 0.185, 1, 0.9, 0.9);
-    add(ball(0.04, coat, 14), 0.036, 0.388, 0.185, 1, 0.9, 0.9);
-    const snout = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.04, 6, 14), soft(c.muzzle));
-    snout.rotation.x = Math.PI / 2 - 0.35;
-    add(snout, 0, 0.375, 0.215);
-    const nostrilMat = soft(0x3a2a26);
-    add(ball(0.006, nostrilMat, 8), -0.014, 0.372, 0.252);
-    add(ball(0.006, nostrilMat, 8), 0.014, 0.372, 0.252);
-    // perked ears
+    // chunky straight front legs planted forward with dark plush hooves
     for (const sx of [-1, 1]) {
-      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.06, 10), coat);
-      ear.rotation.z = -sx * 0.2;
-      add(ear, sx * 0.035, 0.47, 0.135);
-      const inner = new THREE.Mesh(new THREE.ConeGeometry(0.011, 0.038, 8), soft(0xd9a7a0));
-      inner.rotation.z = -sx * 0.2;
-      add(inner, sx * 0.035, 0.468, 0.146);
+      add(capsule(0.034, 0.1, legMat, 12), sx * 0.05, 0.085, 0.125);
+      add(ball(0.036, hoofMat, 12), sx * 0.05, 0.03, 0.128, 1.02, 0.72, 1.05);
+    }
+    // bushy fluffy tail spilling out behind the rump
+    add(ball(0.045, maneMat, 12), -0.07, 0.1, -0.17, 0.9, 1.25, 1.0);
+    add(ball(0.04, maneMat, 12), -0.1, 0.06, -0.15, 0.85, 1.0, 1.0);
+    add(ball(0.034, maneMat, 12), -0.085, 0.15, -0.16, 0.9, 1.0, 0.9);
+    add(ball(0.03, maneMat, 10), -0.05, 0.17, -0.17, 0.9, 0.9, 0.9);
+    // short thick neck and big round stuffed head
+    const neck = capsule(0.052, 0.07, coat);
+    neck.rotation.x = 0.35;
+    add(neck, 0, 0.3, 0.08);
+    add(ball(0.076), 0, 0.4, 0.13, 1.0, 0.95, 0.98);
+    add(ball(0.045, coat, 14), -0.04, 0.385, 0.17, 1, 0.9, 0.9);
+    add(ball(0.045, coat, 14), 0.04, 0.385, 0.17, 1, 0.9, 0.9);
+    // big soft rounded snout
+    const snout = capsule(0.046, 0.03, soft(c.muzzle), 16);
+    snout.rotation.x = Math.PI / 2 - 0.2;
+    add(snout, 0, 0.37, 0.2, 1.05, 1, 0.9);
+    const nostrilMat = soft(0x3a2a26);
+    add(ball(0.006, nostrilMat, 8), -0.016, 0.372, 0.246, 1, 1.3, 0.6);
+    add(ball(0.006, nostrilMat, 8), 0.016, 0.372, 0.246, 1, 1.3, 0.6);
+    // soft perky plush ears with pink inner ear
+    for (const sx of [-1, 1]) {
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.065, 10), coat);
+      ear.rotation.z = -sx * 0.22;
+      add(ear, sx * 0.04, 0.478, 0.115);
+      const inner = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.042, 8), soft(0xd9a7a0));
+      inner.rotation.z = -sx * 0.22;
+      add(inner, sx * 0.04, 0.476, 0.127);
     }
     // glossy button eyes with a tiny highlight
-    const eyeMat = new THREE.MeshStandardMaterial({ color: 0x0d0b0a, roughness: 0.12, metalness: 0.1 });
+    const eyeMat = new THREE.MeshStandardMaterial({ color: 0x0d0b0a, roughness: 0.1, metalness: 0.1 });
     for (const sx of [-1, 1]) {
-      add(ball(0.013, eyeMat, 12), sx * 0.046, 0.415, 0.19);
-      add(ball(0.004, white, 6), sx * 0.05, 0.42, 0.2);
+      add(ball(0.014, eyeMat, 12), sx * 0.05, 0.415, 0.182);
+      add(ball(0.0045, white, 6), sx * 0.054, 0.421, 0.193);
     }
     // blush cheeks
     const blush = new THREE.MeshStandardMaterial({ color: 0xe59a9a, roughness: 1, transparent: true, opacity: 0.55 });
-    add(ball(0.014, blush, 10), -0.05, 0.385, 0.2, 1, 0.7, 0.4);
-    add(ball(0.014, blush, 10), 0.05, 0.385, 0.2, 1, 0.7, 0.4);
-    // full, fluffy mane cascading down the crest, with side locks and a forelock
-    for (let i = 0; i < 7; i += 1) {
-      const t = i / 6;
-      add(ball(0.03 - t * 0.004, maneMat, 12), 0, 0.455 - t * 0.16, 0.105 - t * 0.085, 0.62, 1, 1.05);
-      if (i > 0 && i < 6) {
-        add(ball(0.02, maneMat, 10), 0.024, 0.44 - t * 0.15, 0.1 - t * 0.08, 0.8, 1.1, 1);
-        add(ball(0.018, maneMat, 10), -0.022, 0.435 - t * 0.15, 0.1 - t * 0.08, 0.8, 1.1, 1);
+    add(ball(0.015, blush, 10), -0.056, 0.383, 0.19, 1, 0.7, 0.4);
+    add(ball(0.015, blush, 10), 0.056, 0.383, 0.19, 1, 0.7, 0.4);
+    // fluffy mane down the crest
+    for (let i = 0; i < 6; i += 1) {
+      const t = i / 5;
+      add(ball(0.032 - t * 0.003, maneMat, 12), 0, 0.44 - t * 0.15, 0.065 - t * 0.075, 0.7, 1, 1.0);
+      if (i > 0 && i < 5) {
+        add(ball(0.02, maneMat, 10), 0.026, 0.43 - t * 0.14, 0.06 - t * 0.07, 0.8, 1.1, 1);
+        add(ball(0.02, maneMat, 10), -0.026, 0.43 - t * 0.14, 0.06 - t * 0.07, 0.8, 1.1, 1);
       }
     }
-    add(ball(0.027, maneMat, 10), 0, 0.462, 0.17, 1.15, 0.75, 0.85);
-    add(ball(0.018, maneMat, 10), 0.012, 0.44, 0.2, 0.8, 1.2, 0.7);
-    // full, flowing tail with layered strands
-    const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.12, 6, 12), maneMat);
-    tail.rotation.x = -0.95;
-    add(tail, 0.03, 0.075, -0.18);
-    add(ball(0.034, maneMat, 12), 0.045, 0.035, -0.215, 1, 0.7, 1.25);
-    const strandA = new THREE.Mesh(new THREE.CapsuleGeometry(0.016, 0.1, 4, 10), maneMat);
-    strandA.rotation.x = -1.05;
-    strandA.rotation.z = 0.25;
-    add(strandA, 0.065, 0.06, -0.19);
-    const strandB = new THREE.Mesh(new THREE.CapsuleGeometry(0.015, 0.09, 4, 10), maneMat);
-    strandB.rotation.x = -0.85;
-    strandB.rotation.z = -0.2;
-    add(strandB, 0.0, 0.065, -0.185);
-    add(ball(0.026, maneMat, 10), 0.035, 0.17, -0.15, 1, 0.8, 1);
+    // big poofy forelock tuft between the ears
+    add(ball(0.036, maneMat, 12), 0, 0.47, 0.14, 1.1, 1.0, 0.85);
+    add(ball(0.024, maneMat, 10), 0.02, 0.455, 0.175, 0.9, 1.0, 0.7);
+    add(ball(0.022, maneMat, 10), -0.018, 0.452, 0.172, 0.9, 1.0, 0.7);
 
     // coat markings
     if (c.marking === "star" || c.marking === "star-blaze") {
-      add(ball(0.012, white, 8), 0, 0.43, 0.208, 1, 1, 0.35);
+      add(ball(0.013, white, 8), 0, 0.432, 0.2, 1, 1, 0.35);
     }
     if (c.marking === "star-blaze") {
-      const blaze = new THREE.Mesh(new THREE.CapsuleGeometry(0.008, 0.035, 3, 8), white);
-      blaze.rotation.x = 0.5;
-      add(blaze, 0, 0.398, 0.222);
+      const blaze = capsule(0.009, 0.04, white, 8);
+      blaze.rotation.x = 0.35;
+      add(blaze, 0, 0.4, 0.212);
     }
     if (c.marking === "dapple") {
       const dapple = soft(0xa3a8b0);
-      [[-0.08, 0.17, -0.06], [0.07, 0.19, -0.08], [-0.05, 0.12, -0.14], [0.06, 0.11, -0.13], [0, 0.22, -0.1]].forEach(([x, y, z]) =>
+      [[-0.09, 0.16, -0.08], [0.08, 0.18, -0.09], [-0.06, 0.11, -0.15], [0.07, 0.1, -0.14], [0, 0.21, -0.13]].forEach(([x, y, z]) =>
         add(ball(0.022, dapple, 8), x, y, z, 1, 1, 0.25)
       );
     }
     if (c.marking === "paint") {
-      add(ball(0.06, white, 12), -0.1, 0.15, 0.0, 0.35, 1, 1.1);
-      add(ball(0.05, white, 12), 0.11, 0.12, -0.07, 0.35, 0.9, 1);
-      add(ball(0.045, white, 12), 0.0, 0.2, -0.15, 1, 0.8, 0.35);
-      add(ball(0.03, white, 10), 0.03, 0.41, 0.2, 0.8, 1.2, 0.3);
+      add(ball(0.06, white, 12), -0.12, 0.14, -0.02, 0.3, 1, 1.1);
+      add(ball(0.05, white, 12), 0.125, 0.12, -0.08, 0.3, 0.9, 1);
+      add(ball(0.045, white, 12), 0.0, 0.19, -0.16, 1, 0.8, 0.3);
+      add(ball(0.03, white, 10), 0.0, 0.415, 0.2, 0.8, 1.2, 0.3);
     }
     if (c.marking === "blanket") {
-      add(ball(0.1, white, 14), 0, 0.15, -0.1, 1.05, 0.8, 0.55);
+      add(ball(0.1, white, 14), 0, 0.14, -0.12, 1.1, 0.8, 0.5);
       const spot = soft(0x5a3320);
-      [[-0.05, 0.19, -0.13], [0.04, 0.2, -0.13], [0, 0.13, -0.155], [-0.06, 0.11, -0.14], [0.06, 0.12, -0.14]].forEach(([x, y, z]) =>
+      [[-0.05, 0.18, -0.15], [0.04, 0.19, -0.15], [0, 0.12, -0.17], [-0.06, 0.1, -0.16], [0.06, 0.11, -0.16]].forEach(([x, y, z]) =>
         add(ball(0.014, spot, 8), x, y, z, 1, 1, 0.5)
       );
     }
+    // cute mini fabric halter: noseband around the muzzle, cheek straps up to a tiny brass ring
+    const halterColors = {
+      "plush-chestnut": 0xb5433a,
+      "plush-bay": 0xc8913f,
+      "plush-black": 0x8e2f45,
+      "plush-gray": 0x3f6b4a,
+      "plush-palomino": 0xb5433a,
+      "plush-buckskin": 0x3f6b4a,
+      "plush-paint": 0xc8913f,
+      "plush-appaloosa": 0x8e2f45,
+      "plush-cremello": 0xb5654a,
+    };
+    const halterMat = new THREE.MeshStandardMaterial({ color: halterColors[itemId] ?? 0xb5433a, roughness: 0.85 });
+    const noseband = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.0055, 8, 28), halterMat);
+    noseband.rotation.x = Math.PI / 2 - 0.2;
+    add(noseband, 0, 0.372, 0.205, 1.05, 1.0, 1);
+    for (const sx of [-1, 1]) {
+      const cheek = capsule(0.005, 0.05, halterMat, 8);
+      cheek.rotation.x = -0.8;
+      cheek.rotation.z = sx * 0.25;
+      add(cheek, sx * 0.05, 0.402, 0.19);
+      const crown = capsule(0.005, 0.045, halterMat, 8);
+      crown.rotation.z = Math.PI / 2;
+      crown.rotation.x = -0.3;
+      add(crown, sx * 0.034, 0.43, 0.1);
+    }
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.008, 0.0022, 6, 16), new THREE.MeshStandardMaterial({ color: 0xd4af5f, roughness: 0.35, metalness: 0.7 }));
+    ring.rotation.y = Math.PI / 2;
+    add(ring, 0.052, 0.386, 0.205);
     group.scale.setScalar(1.15);
     return group;
   }

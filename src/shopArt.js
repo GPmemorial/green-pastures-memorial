@@ -371,48 +371,147 @@ function extraPhotos(k) {
 }
 
 const PLUSH = {
-  "plush-chestnut": { coat: "#a8562b", dark: "#7e3e1e", mane: "#6e3418", legs: "#a8562b", muzzle: "#8a4523", mark: "blaze" },
-  "plush-bay": { coat: "#7a3f22", dark: "#5a2c16", mane: "#1d1612", legs: "#241b16", muzzle: "#3a241a" },
-  "plush-black": { coat: "#2c2930", dark: "#1a181d", mane: "#141216", legs: "#1d1a20", muzzle: "#1d1a20", mark: "star" },
-  "plush-gray": { coat: "#bcc0c6", dark: "#9a9ea6", mane: "#e3e5e9", legs: "#a9adb4", muzzle: "#9a9ea6", mark: "dapple" },
-  "plush-palomino": { coat: "#d9ad5c", dark: "#b88a3e", mane: "#f3e6c0", legs: "#d9ad5c", muzzle: "#c79a50" },
-  "plush-buckskin": { coat: "#c9a466", dark: "#a8834a", mane: "#2a211a", legs: "#3a2e24", muzzle: "#4a3a2c" },
-  "plush-paint": { coat: "#7b4a2c", dark: "#5c3520", mane: "#3a261a", legs: "#f1ece2", muzzle: "#e9c9bd", mark: "paint" },
-  "plush-appaloosa": { coat: "#9c5a34", dark: "#7a4426", mane: "#4a2c1c", legs: "#8c5030", muzzle: "#d8b9ad", mark: "blanket" },
-  "plush-cremello": { coat: "#f1ece2", dark: "#d8d0c2", mane: "#fbf8f0", legs: "#f1ece2", muzzle: "#e7b3ad" },
+  "plush-chestnut": { coat: "#b0603a", light: "#cf8358", shade: "#7e3e1e", mane: "#f2e3bf", maneShade: "#d6bf93", legs: "#b0603a", hoof: "#4a2c1c", muzzle: "#c98a6a", blaze: "star-blaze", halter: "#b5433a" },
+  "plush-bay": { coat: "#8a4a2a", light: "#a9663f", shade: "#5a2c16", mane: "#221a16", maneShade: "#120e0c", legs: "#2a201b", hoof: "#17110e", muzzle: "#4a3026", halter: "#c8913f" },
+  "plush-black": { coat: "#34313a", light: "#514d59", shade: "#1a181d", mane: "#1a181d", maneShade: "#0c0b0e", legs: "#26232a", hoof: "#121014", muzzle: "#3a3640", blaze: "star", halter: "#8e2f45" },
+  "plush-gray": { coat: "#c3c7cd", light: "#e2e5e9", shade: "#949aa3", mane: "#e9ebee", maneShade: "#c4c8ce", legs: "#aeb2b9", hoof: "#6f747c", muzzle: "#a9adb4", mark: "dapple", halter: "#3f6b4a" },
+  "plush-palomino": { coat: "#dfb465", light: "#f0cf8c", shade: "#b88a3e", mane: "#f7ecc9", maneShade: "#dfcda0", legs: "#dfb465", hoof: "#8a6532", muzzle: "#d2a55c", halter: "#b5433a" },
+  "plush-buckskin": { coat: "#d0ab6c", light: "#e4c68e", shade: "#a8834a", mane: "#2e251d", maneShade: "#1a140f", legs: "#3d3127", hoof: "#221a14", muzzle: "#4e3d2f", halter: "#3f6b4a" },
+  "plush-paint": { coat: "#85502f", light: "#a56a45", shade: "#5c3520", mane: "#4a3022", maneShade: "#2e1d14", legs: "#f1ece2", hoof: "#5a3a28", muzzle: "#eccfc3", mark: "paint", halter: "#c8913f" },
+  "plush-appaloosa": { coat: "#a4603a", light: "#c27d53", shade: "#7a4426", mane: "#efe6d6", maneShade: "#cdbfa8", legs: "#94542f", hoof: "#4e2e1d", muzzle: "#dcbdb1", mark: "blanket", halter: "#8e2f45" },
+  "plush-cremello": { coat: "#f3eee4", light: "#fffdf8", shade: "#d3cabb", mane: "#fbf8f1", maneShade: "#e2dacb", legs: "#f3eee4", hoof: "#cdbfae", muzzle: "#eab8b1", halter: "#b5654a" },
 };
+
+function plushFluff(cx, cy, rx, ry, fill, rot = 0, spikes = 11) {
+  // soft tufted cloud outline for fluffy plush mane/tail
+  const pts = [];
+  const n = spikes * 2;
+  for (let i = 0; i < n; i += 1) {
+    const a = (i / n) * Math.PI * 2;
+    const f = i % 2 === 0 ? 1 : 0.8;
+    pts.push([cx + Math.cos(a) * rx * f, cy + Math.sin(a) * ry * f]);
+  }
+  let d = "";
+  for (let i = 0; i < n; i += 1) {
+    const p = pts[i];
+    const q = pts[(i + 1) % n];
+    const mx = (p[0] + q[0]) / 2;
+    const my = (p[1] + q[1]) / 2;
+    d += (i === 0 ? "M" + mx.toFixed(1) + " " + my.toFixed(1) : "") + " Q" + q[0].toFixed(1) + " " + q[1].toFixed(1) + " " + ((q[0] + pts[(i + 2) % n][0]) / 2).toFixed(1) + " " + ((q[1] + pts[(i + 2) % n][1]) / 2).toFixed(1);
+  }
+  return '<path d="' + d + 'Z" fill="' + fill + '" transform="rotate(' + rot + ' ' + cx + ' ' + cy + ')"/>';
+}
 
 function plush(k, id) {
   const c = PLUSH[id] || PLUSH["plush-chestnut"];
-  const outline = c.coat === "#f1ece2" ? "#cfc6b6" : "none";
-  return shadow +
-  '<path d="M50 128 C40 120 40 100 52 92 C60 86 74 88 80 96 C86 88 100 86 108 92 C120 100 120 120 110 128 Z" fill="' + c.coat + '" stroke="' + outline + '"/>' +
-  '<ellipse cx="46" cy="116" rx="12" ry="14" fill="' + c.legs + '"/>' +
-  '<ellipse cx="114" cy="116" rx="12" ry="14" fill="' + c.legs + '"/>' +
-  '<path d="M66 104 L64 130 L76 130 L76 104 Z" fill="' + c.legs + '" stroke="' + outline + '"/>' +
-  '<path d="M86 104 L86 130 L98 130 L96 104 Z" fill="' + c.legs + '" stroke="' + outline + '"/>' +
-  '<ellipse cx="70" cy="131" rx="7" ry="3.5" fill="' + c.dark + '"/>' +
-  '<ellipse cx="92" cy="131" rx="7" ry="3.5" fill="' + c.dark + '"/>' +
-  (c.mark === "paint" ? '<path d="M44 100 C40 110 44 122 52 124 C54 112 52 104 44 100Z" fill="#f6f2ea"/><path d="M112 96 C120 104 118 118 110 124 C108 112 108 102 112 96Z" fill="#f6f2ea"/>' : "") +
-  (c.mark === "blanket" ? '<ellipse cx="80" cy="100" rx="30" ry="12" fill="#f6f2ea"/>' + [[66, 100], [78, 96], [90, 101], [72, 106], [86, 106]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="2.6" fill="#5a3320"/>').join("") : "") +
-  (c.mark === "dapple" ? [[60, 104], [98, 104], [70, 96], [92, 96]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="4" fill="#a3a8b0" opacity=".7"/>').join("") : "") +
-  '<path d="M112 110 C128 112 130 128 120 134 C124 124 118 118 108 118Z" fill="' + c.mane + '"/>' +
-  '<path d="M66 92 C64 70 70 56 82 52 L100 60 C96 76 96 88 94 96 Z" fill="' + c.coat + '" stroke="' + outline + '"/>' +
-  '<path d="M70 90 C62 76 64 56 80 46 C76 60 76 76 78 90Z" fill="' + c.mane + '"/>' +
-  '<path d="M72 84 C68 72 70 60 78 52" stroke="' + c.mane + '" stroke-width="4" fill="none" stroke-linecap="round"/>' +
-  '<ellipse cx="92" cy="48" rx="20" ry="16" fill="' + c.coat + '" stroke="' + outline + '" transform="rotate(18 92 48)"/>' +
-  '<ellipse cx="108" cy="58" rx="11" ry="8" fill="' + c.muzzle + '" transform="rotate(18 108 58)"/>' +
-  '<circle cx="112" cy="57" r="1.6" fill="#2a1c16"/>' +
-  '<path d="M80 36 L76 22 L88 32 Z" fill="' + c.coat + '" stroke="' + outline + '"/>' +
-  '<path d="M94 32 L98 18 L102 32 Z" fill="' + c.coat + '" stroke="' + outline + '"/>' +
-  '<path d="M81 33 L79 26 L85 31 Z M95 30 L98 23 L100 30 Z" fill="#d9a7a0"/>' +
-  '<path d="M84 34 C90 30 98 32 100 38 C94 40 88 40 84 34Z" fill="' + c.mane + '"/>' +
-  '<circle cx="94" cy="45" r="3" fill="#0d0b0a"/>' +
-  '<circle cx="95" cy="44" r="1" fill="#fff"/>' +
-  '<circle cx="100" cy="53" r="3" fill="#e59a9a" opacity=".55"/>' +
-  (c.mark === "blaze" ? '<path d="M90 36 L94 36 L99 52 L93 53 Z" fill="#f6f2ea"/>' : "") +
-  (c.mark === "star" || c.mark === "blaze" ? '<path d="M91 38 l1.5 3 l3 .3 l-2.3 2 l.8 3 l-2.6 -1.6 l-2.4 1.6 l.6 -3 l-2.2 -2 l3 -.3Z" fill="#f6f2ea"/>' : "") +
-  '<path d="M62 118 q6 4 12 2" stroke="#ffffff" stroke-opacity=".18" stroke-width="2" fill="none"/>';
+  const g = k + "pl";
+  const pale = id === "plush-cremello" || id === "plush-gray";
+  const edge = id === "plush-cremello" ? ' stroke="#d3c7b3" stroke-width="1"' : "";
+  const seam = id === "plush-black" ? "#7a7484" : pale ? "#a89b86" : "#f6e2c4";
+  let s = "<defs>" +
+    '<radialGradient id="' + g + 'body" cx=".42" cy=".22" r=".9"><stop offset="0" stop-color="' + c.light + '"/><stop offset=".55" stop-color="' + c.coat + '"/><stop offset="1" stop-color="' + c.shade + '"/></radialGradient>' +
+    '<radialGradient id="' + g + 'head" cx=".42" cy=".28" r=".85"><stop offset="0" stop-color="' + c.light + '"/><stop offset=".6" stop-color="' + c.coat + '"/><stop offset="1" stop-color="' + c.shade + '"/></radialGradient>' +
+    '<radialGradient id="' + g + 'muz" cx=".4" cy=".28" r=".8"><stop offset="0" stop-color="#ffffff" stop-opacity=".35"/><stop offset=".55" stop-color="' + c.muzzle + '"/><stop offset="1" stop-color="' + c.muzzle + '"/></radialGradient>' +
+    '<radialGradient id="' + g + 'eye" cx=".35" cy=".3" r=".7"><stop offset="0" stop-color="#6a6468"/><stop offset=".4" stop-color="#1a1718"/><stop offset="1" stop-color="#030202"/></radialGradient>' +
+    '<linearGradient id="' + g + 'hoof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".18"/><stop offset=".35" stop-color="#000000" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity=".25"/></linearGradient>' +
+    "</defs>";
+  s += '<ellipse cx="82" cy="145" rx="56" ry="6.5" fill="#3a2414" opacity=".2"/>';
+
+  // big fluffy tail spilling out behind the rump on the left
+  s += plushFluff(30, 116, 18, 24, c.maneShade, -14, 11) +
+    plushFluff(31, 115, 15, 21, c.mane, -14, 11) +
+    '<path d="M26 100 C22 110 22 122 26 132" stroke="' + c.maneShade + '" stroke-width="1.2" fill="none" opacity=".55" stroke-linecap="round"/>' +
+    '<path d="M35 99 C33 110 33 122 36 131" stroke="' + c.maneShade + '" stroke-width="1.2" fill="none" opacity=".45" stroke-linecap="round"/>';
+
+  // fluffy mane behind the head and neck (left/back side)
+  s += plushFluff(58, 46, 13, 26, c.maneShade, 22, 12) + plushFluff(59, 46, 10.5, 23, c.mane, 22, 12);
+
+  // plump seated body: wide round bottom, chest tapering up to the neck
+  const body = "M80 70 C100 70 116 82 121 100 C127 120 122 138 104 141 L56 141 C38 138 33 120 39 100 C44 82 60 70 80 70Z";
+  s += '<path d="' + body + '" fill="url(#' + g + 'body)"' + edge + "/>";
+
+  // folded hind legs at the sides: round bottom hoof pads facing forward
+  s += '<ellipse cx="47" cy="122" rx="13" ry="17" fill="' + c.legs + '"' + edge + "/>" +
+    '<ellipse cx="46" cy="133" rx="12.5" ry="8.5" fill="' + c.hoof + '"/>' +
+    '<ellipse cx="46" cy="133" rx="12.5" ry="8.5" fill="url(#' + g + 'hoof)"/>' +
+    '<path d="M37 117 C40 112 47 110 53 113" stroke="#ffffff" stroke-opacity=".2" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
+  s += '<ellipse cx="113" cy="124" rx="12" ry="15" fill="' + c.legs + '"' + edge + "/>" +
+    '<ellipse cx="114" cy="133" rx="11.5" ry="8" fill="' + c.hoof + '"/>' +
+    '<ellipse cx="114" cy="133" rx="11.5" ry="8" fill="url(#' + g + 'hoof)"/>';
+
+  // markings
+  if (c.mark === "paint") {
+    s += '<path d="M104 76 C114 82 122 92 122 106 C122 122 116 134 106 140 C110 126 108 112 102 100 C98 90 98 82 104 76Z" fill="#f6f2ea"/>' +
+      '<path d="M40 104 C46 100 52 106 50 114 C49 120 43 124 38 120 C35 114 36 108 40 104Z" fill="#f6f2ea"/>';
+  }
+  if (c.mark === "blanket") {
+    s += '<path d="M40 104 C52 92 70 90 80 92 C90 90 108 92 120 104 C124 118 120 132 112 138 L48 138 C40 132 36 118 40 104Z" fill="#f6f2ea" opacity=".95"/>' +
+      [[52, 108], [64, 100], [96, 100], [108, 108], [58, 120], [104, 120], [112, 128], [48, 128], [80, 134]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="2.7" fill="#6a3a22"/>').join("");
+  }
+  if (c.mark === "dapple") {
+    s += [[50, 100], [60, 88], [104, 90], [112, 104], [44, 116], [116, 118]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="4.6" fill="#a3a8b0" opacity=".55"/><circle cx="' + (x - 1) + '" cy="' + (y - 1) + '" r="2.2" fill="#e4e7eb" opacity=".6"/>').join("");
+  }
+
+  // chunky straight front legs planted forward
+  for (const x of [69, 91]) {
+    s += '<rect x="' + (x - 10) + '" y="96" width="20" height="46" rx="10" fill="' + c.legs + '"' + edge + "/>" +
+      '<path d="M' + (x - 10) + ' 129 L' + (x + 10) + ' 129 L' + (x + 10) + ' 133 Q' + (x + 10) + ' 142 ' + x + ' 142 Q' + (x - 10) + ' 142 ' + (x - 10) + ' 133 Z" fill="' + c.hoof + '"/>' +
+      '<path d="M' + (x - 10) + ' 129 L' + (x + 10) + ' 129 L' + (x + 10) + ' 133 Q' + (x + 10) + ' 142 ' + x + ' 142 Q' + (x - 10) + ' 142 ' + (x - 10) + ' 133 Z" fill="url(#' + g + 'hoof)"/>' +
+      '<path d="M' + (x - 5) + ' 103 L' + (x - 5) + ' 122" stroke="#ffffff" stroke-opacity=".18" stroke-width="2.2" stroke-linecap="round"/>';
+  }
+  // belly seam stitch between the front legs
+  s += '<path d="M80 100 L80 128" stroke="' + seam + '" stroke-width="1" stroke-dasharray="2 2.4" fill="none" opacity=".6"/>';
+
+  // short thick neck
+  s += '<path d="M64 82 C62 66 68 54 80 50 L100 58 C96 68 98 78 99 86 C88 91 72 90 64 82Z" fill="url(#' + g + 'body)"' + edge + "/>";
+
+  // fluffy mane down the crest, in front of the neck edge on the left
+  s += plushFluff(62, 70, 9, 14, c.maneShade, 10, 9) + plushFluff(63, 70, 7, 12, c.mane, 10, 9) +
+    '<path d="M60 26 C54 38 53 54 56 68" stroke="' + c.maneShade + '" stroke-width="1.1" fill="none" opacity=".55" stroke-linecap="round"/>';
+
+  // oversized stuffed head, three-quarter view facing right
+  s += '<g transform="rotate(6 84 48)">' +
+    '<ellipse cx="83" cy="47" rx="26" ry="22" fill="url(#' + g + 'head)"' + edge + "/>" +
+    // big soft rounded snout
+    '<ellipse cx="104" cy="59" rx="17" ry="12.5" fill="url(#' + g + 'muz)"/>' +
+    '<ellipse cx="100" cy="54" rx="9" ry="4.5" fill="#ffffff" opacity=".2"/>' +
+    '<ellipse cx="110" cy="56" rx="1.9" ry="2.5" fill="#3a241c" opacity=".8" transform="rotate(20 110 56)"/>' +
+    '<ellipse cx="101" cy="62" rx="1.7" ry="2.2" fill="#3a241c" opacity=".7"/>' +
+    '<path d="M99 66 Q105 69.5 113 65" stroke="#3a241c" stroke-width="1.1" fill="none" stroke-linecap="round" opacity=".7"/>' +
+    "</g>";
+
+  // blaze / star
+  if (c.blaze === "star-blaze" || c.mark === "paint") {
+    const w = c.mark === "paint" ? "#f6f2ea" : "#f8f4ec";
+    s += '<path d="M80 30 C86 29 90 33 89 38 C92 45 95 51 98 56 C93 60 87 59 85 55 C83 48 78 40 78 35 C77 32 78 31 80 30Z" fill="' + w + '"/>';
+  }
+  if (c.blaze === "star") {
+    s += '<path d="M82 34 l1.8 3.6 l3.8 .4 l-2.8 2.6 l.8 3.8 l-3.4 -2 l-3.2 2 l.8 -3.8 l-2.8 -2.6 l3.8 -.4Z" fill="#f8f4ec"/>';
+  }
+
+  // perky plush ears with pink inner ear
+  s += '<path d="M66 34 C62 24 62 13 67 9 C73 13 76 24 76 33 Z" fill="url(#' + g + 'head)"' + edge + "/>" +
+    '<path d="M88 29 C89 18 93 9 98 6 C102 13 100 25 96 32 Z" fill="url(#' + g + 'head)"' + edge + "/>" +
+    '<path d="M67.5 30 C65.5 23 65.5 16 68 13 C71 16 73 24 73 30 Z" fill="#d9a29b"/>' +
+    '<path d="M90.5 27 C91 20 93.5 14 96.5 11 C98.5 16 97 24 94.5 28.5 Z" fill="#d9a29b"/>';
+
+  // fluffy forelock tuft between the ears, big and poofy like the reference
+  s += plushFluff(80, 24, 15, 11, c.maneShade, -8, 10) + plushFluff(81, 24, 12.5, 9, c.mane, -8, 10) +
+    plushFluff(88, 32, 7, 8, c.mane, -25, 8);
+
+  // glossy button eye with tiny highlight
+  s += '<circle cx="86" cy="45" r="5" fill="url(#' + g + 'eye)"/>' +
+    '<circle cx="84.2" cy="43.1" r="1.8" fill="#ffffff"/>' +
+    '<circle cx="87.9" cy="47" r=".8" fill="#ffffff" opacity=".75"/>';
+  s += '<ellipse cx="92" cy="54" rx="4.8" ry="2.8" fill="#e89a96" opacity=".45" transform="rotate(10 92 54)"/>';
+
+  // cute mini fabric halter: noseband across the muzzle, cheek strap, tiny brass ring
+  const h = c.halter;
+  s += '<path d="M95 50 C102 48 112 50 119 56" stroke="' + h + '" stroke-width="3.2" fill="none" stroke-linecap="round"/>' +
+    '<path d="M95 50 C90 55 88 62 90 68" stroke="' + h + '" stroke-width="3.2" fill="none" stroke-linecap="round"/>' +
+    '<path d="M92 42 C96 48 98 57 98 65" stroke="' + h + '" stroke-width="2.8" fill="none" stroke-linecap="round"/>' +
+    '<circle cx="95.5" cy="50.5" r="2.7" fill="none" stroke="#d4af5f" stroke-width="1.5"/>';
+  return s;
 }
 
 export function memorialNoteArt() {
