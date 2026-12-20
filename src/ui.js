@@ -22,6 +22,7 @@ import { formatPrice, isHangingItem, photoPack, shopItem } from "../shared/shop.
 
 const $ = (id) => document.getElementById(id);
 const EDIT_KEY = "greenpastures.editKeys";
+const WELCOME_KEY = "greenpastures.henryWelcome";
 
 function yearsOf(memorial) {
   const years = [memorial.birthYear, memorial.passingYear].filter(Boolean).join(" – ");
@@ -197,11 +198,16 @@ export function createUI({ world }) {
 
     body.innerHTML = `
       <img class="panel-photo ${memorial.goldenGlow ? "glow" : ""}" id="panel-photo" alt="" src="${photo}" />
+      <div class="memorial-heading">
+        <div>
+          <h2></h2>
+          <p class="meta"></p>
+        </div>
+        <button type="button" class="add-items-btn" id="add-items">Add Items</button>
+      </div>
       <div class="photo-strip" id="photo-strip"></div>
       <p class="note-copy" id="photo-slot-note"></p>
       <button type="button" class="ghost-btn wide" id="add-more-photos">Add More Photos</button>
-      <h2></h2>
-      <p class="meta"></p>
       <p class="tribute-copy"></p>
       <p class="place-line"></p>
       <div class="counts"></div>
@@ -301,6 +307,7 @@ export function createUI({ world }) {
         : "The main portrait is free. Extra photos are an optional add-on.";
 
     body.querySelector("#add-more-photos").addEventListener("click", () => openPhotoModal(memorial));
+    body.querySelector("#add-items").addEventListener("click", () => openShop(memorial));
     body.querySelector("#open-shop").addEventListener("click", () => openShop(memorial));
 
     body.querySelectorAll("[data-tribute]").forEach((btn) => {
@@ -589,6 +596,7 @@ export function createUI({ world }) {
       if (which === "manage") $("manage-modal").hidden = true;
       if (which === "privacy") $("privacy-modal").hidden = true;
       if (which === "terms") $("terms-modal").hidden = true;
+      if (which === "welcome") dismissWelcome();
     });
   });
 
@@ -881,6 +889,43 @@ export function createUI({ world }) {
     }
   });
 
+  function welcomeDismissed() {
+    try {
+      return localStorage.getItem(WELCOME_KEY) === "dismissed";
+    } catch {
+      return false;
+    }
+  }
+
+  function dismissWelcome() {
+    const modal = $("welcome-modal");
+    if (!modal || modal.hidden) return;
+    modal.hidden = true;
+    try {
+      localStorage.setItem(WELCOME_KEY, "dismissed");
+    } catch {
+      // Private browsing can block storage; the popup still closes for this visit.
+    }
+  }
+
+  function maybeShowWelcome() {
+    const modal = $("welcome-modal");
+    if (!modal || welcomeDismissed()) return false;
+    if (location.hash && location.hash !== "#") return false;
+    if (new URLSearchParams(location.search).has("checkout")) return false;
+    modal.hidden = false;
+    $("welcome-enter").focus();
+    return true;
+  }
+
+  $("welcome-enter").addEventListener("click", () => dismissWelcome());
+  $("welcome-modal").addEventListener("click", (event) => {
+    if (event.target === $("welcome-modal")) dismissWelcome();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !$("welcome-modal").hidden) dismissWelcome();
+  });
+
   const coarse = window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 721;
   $("mobile-nav").hidden = !coarse;
   $("hint").textContent = coarse
@@ -939,5 +984,6 @@ export function createUI({ world }) {
         $("loader").hidden = true;
       }, 500);
     },
+    maybeShowWelcome,
   };
 }

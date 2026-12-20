@@ -70,6 +70,7 @@ async function boot() {
     ui.hideLoader();
     const finished = await handleCheckoutReturn();
     if (!finished) await applyRoute();
+    if (!finished) ui.maybeShowWelcome();
   } catch (err) {
     ui.hideLoader();
     ui.toast(err.message || "The barn could not be opened just now.");
