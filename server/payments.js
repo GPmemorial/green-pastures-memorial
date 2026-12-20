@@ -1,7 +1,7 @@
 import Stripe from "stripe";
 import { get, run } from "./sql.js";
-import { applyFrameUpgrade, getMemorial, id, nowIso } from "./db.js";
-import { MAX_EXTRA_PHOTOS, frameItem, isValidFrameColor, photoPack, shopItem } from "../shared/shop.js";
+import { addVideoSlot, applyFrameUpgrade, getMemorial, id, nowIso } from "./db.js";
+import { MAX_EXTRA_PHOTOS, frameItem, isValidFrameColor, memoryVideoItem, photoPack, shopItem } from "../shared/shop.js";
 
 const stripeSecret = process.env.STRIPE_SECRET_KEY || "";
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET || "";
@@ -61,6 +61,7 @@ export async function fulfillPaidOrder(order) {
       }
       const frame = frameItem(item.id);
       if (frame) await applyFrameUpgrade(order.memorial_id, frame.frameStyle, order.frame_color || null);
+      if (memoryVideoItem(item.id) && !existing) await addVideoSlot(order.memorial_id);
     } else if (order.kind === "photo_pack") {
       const memorial = await getMemorial(order.memorial_id);
       const pack = photoPack(order.item_id);

@@ -9,6 +9,7 @@ import {
   purchaseGift,
   purchasePhotoPack,
   uploadExtraPhoto,
+  uploadMemoryVideo,
   removeMemorial,
   restoreMemorial,
   sendReport,
@@ -18,7 +19,7 @@ import {
 } from "./api.js";
 import { doorStyleLabel } from "./scene/world.js";
 import { loadImage, portraitDataUrl } from "./portraits.js";
-import { FRAME_SWATCHES, formatPrice, frameItem, isHangingItem, photoPack, shopItem } from "../shared/shop.js";
+import { FRAME_SWATCHES, formatPrice, frameItem, isHangingItem, photoPack, plushItem, shopItem } from "../shared/shop.js";
 
 const $ = (id) => document.getElementById(id);
 const EDIT_KEY = "greenpastures.editKeys";
@@ -207,7 +208,7 @@ export function createUI({ world }) {
       </div>
       <div class="photo-strip" id="photo-strip"></div>
       <p class="note-copy" id="photo-slot-note"></p>
-      <button type="button" class="ghost-btn wide" id="add-more-photos">Add More Photos</button>
+      <button type="button" class="ghost-btn wide" id="add-more-photos">Add More Photos &amp; Videos</button>
       <p class="tribute-copy"></p>
       <p class="place-line"></p>
       <div class="counts"></div>
@@ -313,6 +314,42 @@ export function createUI({ world }) {
       strip.append(btn);
     });
     if (gallery.length < 2) strip.hidden = true;
+
+    // Memory Videos play right inside the photo & memory gallery, each with its caption underneath.
+    const videos = memorial.videos || [];
+    if (videos.length) {
+      const videoGallery = document.createElement("div");
+      videoGallery.className = "memory-video-gallery";
+      videoGallery.id = "memory-video-gallery";
+      videos.forEach((clip, index) => {
+        const figure = document.createElement("figure");
+        figure.className = "memory-video-item";
+        const video = document.createElement("video");
+        video.controls = true;
+        video.playsInline = true;
+        video.setAttribute("playsinline", "");
+        video.setAttribute("webkit-playsinline", "");
+        video.preload = "metadata";
+        video.src = clip.url;
+        video.setAttribute("aria-label", memorial.horseName + " memory video " + (index + 1));
+        figure.append(video);
+        if (clip.caption) {
+          const cap = document.createElement("figcaption");
+          cap.className = "photo-caption memory-video-caption";
+          cap.textContent = clip.caption;
+          figure.append(cap);
+        }
+        videoGallery.append(figure);
+      });
+      strip.after(videoGallery);
+    }
+    const videoOpen = Math.max(0, (memorial.videoLimit || 0) - videos.length);
+    if (videoOpen > 0) {
+      const ready = document.createElement("p");
+      ready.className = "note-copy memory-video-ready";
+      ready.textContent = videoOpen + " Memory Video " + (videoOpen === 1 ? "slot" : "slots") + " ready — add the clip from Add More Photos & Videos.";
+      body.querySelector("#add-more-photos").before(ready);
+    }
     const extraCount = (memorial.extraPhotos || []).length;
     const extraLimit = memorial.extraPhotoLimit || 0;
     body.querySelector("#photo-slot-note").textContent = extraCount
@@ -459,6 +496,7 @@ export function createUI({ world }) {
   }
 
   function renderPhotoModal(memorial) {
+    renderVideoBlock($("photos-video-section"), memorial, { errorEl: $("photos-error") });
     const remaining = Math.max(0, (memorial.extraPhotoLimit || 0) - (memorial.extraPhotos || []).length);
     const choices = $("photo-pack-choices");
     const form = $("extra-photo-form");
@@ -548,11 +586,199 @@ export function createUI({ world }) {
     };
   }
 
+
+  // ---- Memory Video -------------------------------------------------------
+  const VIDEO_ACCEPT = "video/mp4,video/quicktime,video/webm,.mp4,.m4v,.mov,.webm";
+  const VIDEO_LIMIT_TEXT = "Up to 15 MB — MP4, MOV, or WebM";
+
+  function videoSlotsOpen(memorial) {
+    return Math.max(0, (memorial?.videoLimit || 0) - (memorial?.videos || []).length);
+  }
+
+  async function afterVideoChange(updated, message) {
+    state.current = updated;
+    await refreshList();
+    await renderMemorial(updated);
+    if (message) toast(message);
+  }
+
+  // Renders the Memory Video purchase card and, when a slot is open, the upload form.
+  function renderVideoBlock(container, memorial, { errorEl } = {}) {
+    if (!container || !memorial) return;
+    container.innerHTML = "";
+    const item = state.shop?.memoryVideo || { id: "memory-video", name: "Memory Video", priceCents: 499 };
+    const open = videoSlotsOpen(memorial);
+    const count = (memorial.videos || []).length;
+    const head = document.createElement("h3");
+    head.className = "memory-video-title";
+    head.textContent = "Memory Video · " + formatPrice(item.priceCents);
+    container.append(head);
+
+    if (open > 0) {
+      const form = document.createElement("form");
+      form.className = "memory-video-form";
+      const status = document.createElement("p");
+      status.className = "note-copy";
+      status.textContent = open + " Memory Video " + (open === 1 ? "slot" : "slots") + " ready for " + memorial.horseName + ".";
+      const label = document.createElement("label");
+      label.textContent = "Choose a short phone video";
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = VIDEO_ACCEPT;
+      input.name = "video";
+      label.append(input);
+      const limit = document.createElement("p");
+      limit.className = "memory-video-limit";
+      limit.textContent = VIDEO_LIMIT_TEXT;
+      const preview = document.createElement("video");
+      preview.controls = true;
+      preview.playsInline = true;
+      preview.preload = "metadata";
+      preview.className = "memory-video-preview";
+      preview.hidden = true;
+      const capLabel = document.createElement("label");
+      capLabel.className = "extra-photo-caption-label";
+      capLabel.hidden = true;
+      const capSpan = document.createElement("span");
+      capSpan.textContent = "Note for this video";
+      const area = document.createElement("textarea");
+      area.className = "extra-photo-caption";
+      area.rows = 2;
+      area.maxLength = 240;
+      area.placeholder = "Write a note or memory for this video...";
+      capLabel.append(capSpan, area);
+      const err = document.createElement("p");
+      err.className = "form-error";
+      err.hidden = true;
+      const submit = document.createElement("button");
+      submit.type = "submit";
+      submit.className = "solid-btn wide";
+      submit.textContent = "Add this video";
+      let previewUrl = null;
+      input.addEventListener("change", () => {
+        const file = input.files?.[0];
+        err.hidden = true;
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        if (!file) {
+          preview.hidden = true;
+          capLabel.hidden = true;
+          return;
+        }
+        if (file.size > 15 * 1024 * 1024) {
+          err.hidden = false;
+          err.textContent = "That video is too large. " + VIDEO_LIMIT_TEXT + ".";
+          input.value = "";
+          preview.hidden = true;
+          capLabel.hidden = true;
+          return;
+        }
+        previewUrl = URL.createObjectURL(file);
+        preview.src = previewUrl;
+        preview.hidden = false;
+        capLabel.hidden = false;
+      });
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const file = input.files?.[0];
+        if (!file) {
+          err.hidden = false;
+          err.textContent = "Please choose a video to add.";
+          return;
+        }
+        submit.disabled = true;
+        try {
+          const updated = await uploadMemoryVideo(memorial.id, file, area.value.trim());
+          if (previewUrl) URL.revokeObjectURL(previewUrl);
+          $("photos-modal").hidden = true;
+          $("shop-modal").hidden = true;
+          await afterVideoChange(updated, "Their Memory Video is now in the photo & memory gallery.");
+        } catch (e) {
+          err.hidden = false;
+          err.textContent = e.message;
+        } finally {
+          submit.disabled = false;
+        }
+      });
+      form.append(status, label, limit, preview, capLabel, err, submit);
+      container.append(form);
+    }
+
+    if (open === 0 || count > 0) {
+      const card = document.createElement("div");
+      card.className = "shop-card memory-video-card";
+      const strong = document.createElement("strong");
+      strong.textContent = count > 0 && open === 0 ? "Add another Memory Video" : item.name;
+      const span = document.createElement("span");
+      span.textContent = item.blurb || "Add a short phone video of them to the photo & memory gallery.";
+      const em = document.createElement("em");
+      em.textContent = formatPrice(item.priceCents);
+      const note = document.createElement("span");
+      note.className = "memory-video-limit";
+      note.textContent = VIDEO_LIMIT_TEXT;
+      const buy = document.createElement("button");
+      buy.type = "button";
+      buy.className = "solid-btn wide";
+      buy.textContent = (state.shop?.preview === false ? "Buy" : "Add") + " Memory Video · " + formatPrice(item.priceCents);
+      buy.addEventListener("click", async () => {
+        buy.disabled = true;
+        try {
+          const checkout = await purchaseGift(memorial.id, "memory-video", "");
+          if (checkout.checkoutUrl) {
+            window.location.href = checkout.checkoutUrl;
+            return;
+          }
+          state.current = checkout.memorial;
+          await refreshList();
+          await renderMemorial(checkout.memorial);
+          renderVideoBlock(container, checkout.memorial, { errorEl });
+          toast("Memory Video added. Now choose the clip to upload.");
+        } catch (e) {
+          if (errorEl) {
+            errorEl.hidden = false;
+            errorEl.textContent = e.message;
+          }
+        } finally {
+          buy.disabled = false;
+        }
+      });
+      card.append(strong, span, em, note, buy);
+      if (open === 0) container.append(card);
+      else {
+        const details = document.createElement("details");
+        details.className = "memory-video-more";
+        const summary = document.createElement("summary");
+        summary.textContent = "Add another Memory Video slot";
+        details.append(summary, card);
+        container.append(details);
+      }
+    }
+  }
+
+  function showVideoUploadInShop(memorial) {
+    $("shop-grid").hidden = true;
+    $("shop-tabs").hidden = true;
+    $("shop-checkout").hidden = true;
+    const box = $("shop-video-upload");
+    box.hidden = false;
+    renderVideoBlock(box, memorial, { errorEl: $("shop-error") });
+    const back = document.createElement("button");
+    back.type = "button";
+    back.className = "ghost-btn wide";
+    back.textContent = "Back to the shop";
+    back.addEventListener("click", () => {
+      box.hidden = true;
+      $("shop-grid").hidden = false;
+      $("shop-tabs").hidden = false;
+    });
+    box.append(back);
+  }
+
   async function openShop(memorial) {
     state.current = memorial;
     await syncPaymentCopy();
     state.checkoutItem = null;
     $("shop-checkout").hidden = true;
+    $("shop-video-upload").hidden = true;
     $("shop-grid").hidden = false;
     $("shop-tabs").hidden = false;
     $("shop-modal").hidden = false;
@@ -670,6 +896,36 @@ export function createUI({ world }) {
     });
     const grid = $("shop-grid");
     grid.innerHTML = "";
+    if (state.shopCategory === "media") {
+      const note = document.createElement("p");
+      note.className = "note-copy";
+      note.textContent = "Extra memory photos and short Memory Videos for " + (state.current?.horseName || "this horse") + "'s photo & memory gallery. The main portrait stays free.";
+      grid.append(note);
+      const photos = document.createElement("div");
+      photos.className = "shop-card memory-video-card";
+      photos.innerHTML = "<strong>Extra Memory Photos</strong><span>Add more photos beside the free main portrait, each with its own note.</span><em>from $1.99</em>";
+      const photoBtn = document.createElement("button");
+      photoBtn.type = "button";
+      photoBtn.className = "solid-btn wide";
+      photoBtn.textContent = "See photo packs";
+      photoBtn.addEventListener("click", () => {
+        $("shop-modal").hidden = true;
+        if (state.current) openPhotoModal(state.current);
+      });
+      photos.append(photoBtn);
+      grid.append(photos);
+      const videoBox = document.createElement("div");
+      videoBox.className = "memory-video-block";
+      grid.append(videoBox);
+      renderVideoBlock(videoBox, state.current, { errorEl: $("shop-error") });
+      return;
+    }
+    if (state.shopCategory === "plushies") {
+      const note = document.createElement("p");
+      note.className = "note-copy";
+      note.textContent = "Soft sitting horse plushies in every classic coat color, set at the base of their stall door or fence post.";
+      grid.append(note);
+    }
     if (state.shopCategory === "frames") {
       const note = document.createElement("p");
       note.className = "note-copy frame-shop-note";
@@ -680,7 +936,7 @@ export function createUI({ world }) {
       (state.shop.frames || []).forEach((item) => grid.append(frameShopCard(item, state.current)));
       return;
     }
-    state.shop.items
+    [...state.shop.items, ...(state.shop.plushies || [])]
       .filter((item) => item.category === state.shopCategory)
       .forEach((item) => {
         const card = document.createElement("button");
@@ -928,6 +1184,7 @@ export function createUI({ world }) {
 
   $("shop-back").addEventListener("click", () => {
     $("shop-checkout").hidden = true;
+    $("shop-video-upload").hidden = true;
     $("shop-grid").hidden = false;
     $("shop-tabs").hidden = false;
   });
@@ -982,11 +1239,20 @@ export function createUI({ world }) {
       }
       const updated = checkout.memorial;
       state.current = updated;
-      $("shop-modal").hidden = true;
+      const boughtVideo = state.checkoutItem.id === "memory-video";
+      state.current = updated;
       await refreshList();
       await renderMemorial(updated);
+      if (boughtVideo) {
+        showVideoUploadInShop(updated);
+        toast("Memory Video added. Now choose the clip to upload.");
+        return;
+      }
+      $("shop-modal").hidden = true;
       toast(
-        frameItem(state.checkoutItem.id)
+        plushItem(state.checkoutItem.id)
+          ? "Your plush horse is now sitting at the base of their place."
+          : frameItem(state.checkoutItem.id)
           ? "Their portrait frame has been upgraded."
           : isHangingItem(state.checkoutItem.id)
             ? "Your gift is now hanging beside their portrait."
@@ -1158,6 +1424,9 @@ export function createUI({ world }) {
           : "Payment received. Your gift is now with their memorial."
       );
       if (result.kind === "photo_pack" && result.memorial) openPhotoModal(result.memorial);
+      if (result.memorial?.gifts?.some?.((g) => g.itemId === "memory-video") && videoSlotsOpen(result.memorial) > 0 && result.memorial) {
+        await openPhotoModal(result.memorial);
+      }
     },
     async unsubscribe(id, token) {
       await unsubscribeMemorial(id, token);

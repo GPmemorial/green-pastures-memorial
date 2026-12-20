@@ -1,5 +1,5 @@
-import { FRAME_STYLES, isValidFrameColor } from "../shared/shop.js";
-import { all, exec, get, run } from "./sql.js";
+import { FRAME_STYLES, MAX_MEMORY_VIDEOS, isValidFrameColor } from "../shared/shop.js";
+import { all, exec, get, run, usesPostgres } from "./sql.js";
 
 export const BARN_SLOTS = 16;
 export const PADDOCK_SLOTS = 12;
@@ -124,6 +124,45 @@ export async function initSchema() {
   await ensureColumn("memorials", "frame_style", "frame_style TEXT NOT NULL DEFAULT 'black-iron'");
   await ensureColumn("memorials", "frame_color", "frame_color TEXT");
   await ensureColumn("checkout_orders", "frame_color", "frame_color TEXT");
+  // Memory Video add-on: purchased video slots, and the clips themselves (stored in the database).
+  await ensureColumn("memorials", "video_limit", "video_limit INTEGER NOT NULL DEFAULT 0");
+  await exec(
+    "CREATE TABLE IF NOT EXISTS memorial_videos (" +
+      "id TEXT PRIMARY KEY," +
+      "memorial_id TEXT NOT NULL," +
+      "mime_type TEXT NOT NULL," +
+      "bytes " + (usesPostgres() ? "BYTEA" : "BLOB") + " NOT NULL," +
+      "byte_size INTEGER NOT NULL," +
+      "caption TEXT NOT NULL DEFAULT ''," +
+      "created_at TEXT NOT NULL," +
+      "FOREIGN KEY (memorial_id) REFERENCES memorials(id)" +
+    ");" +
+    "CREATE INDEX IF NOT EXISTS idx_memorial_videos ON memorial_videos(memorial_id);"
+  );
+}
+
+async function videosFor(memorialId) {
+  const rows = await all(
+    'SELECT id, mime_type AS "mimeType", byte_size AS "byteSize", caption, created_at AS "createdAt" ' +
+      "FROM memorial_videos WHERE memorial_id = ? ORDER BY created_at ASC",
+    [memorialId]
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    url: "/api/memorials/" + memorialId + "/videos/" + row.id,
+    mimeType: row.mimeType,
+    byteSize: Number(row.byteSize || 0),
+    caption: row.caption || "",
+    createdAt: row.createdAt,
+  }));
+}
+
+// One more Memory Video slot for this memorial (capped).
+export async function addVideoSlot(memorialId) {
+  const row = await get("SELECT video_limit FROM memorials WHERE id = ?", [memorialId]);
+  const next = Math.min(MAX_MEMORY_VIDEOS, Number(row?.video_limit || 0) + 1);
+  await run("UPDATE memorials SET video_limit = ? WHERE id = ?", [next, memorialId]);
+  return next;
 }
 
 async function ensureColumn(table, column, ddl) {
@@ -201,6 +240,8 @@ export async function serializeMemorial(row, { detail = false } = {}) {
     gifts: await giftsFor(row.id),
     extraPhotoLimit: Number(row.extra_photo_limit || 0),
     extraPhotos: await extraPhotosFor(row.id),
+    videoLimit: Number(row.video_limit || 0),
+    videos: await videosFor(row.id),
     guestbookCount: Number(
       (await get(`SELECT COUNT(*) AS n FROM guestbook WHERE memorial_id = ?`, [row.id])).n
     ),
@@ -263,6 +304,7 @@ export async function purgeExpiredRemovals() {
     await run(`DELETE FROM gifts WHERE memorial_id = ?`, [row.id]);
     await run(`DELETE FROM memorial_photos WHERE memorial_id = ?`, [row.id]);
     await run(`DELETE FROM photo_packs WHERE memorial_id = ?`, [row.id]);
+    await run(`DELETE FROM memorial_videos WHERE memorial_id = ?`, [row.id]);
     await run(`DELETE FROM tributes WHERE memorial_id = ?`, [row.id]);
     await run(`DELETE FROM guestbook WHERE memorial_id = ?`, [row.id]);
     await run(`DELETE FROM memorials WHERE id = ?`, [row.id]);

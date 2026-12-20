@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { drawPortrait, loadImage } from "../portraits.js";
-import { isHangingItem, frameItem } from "../../shared/shop.js";
+import { isHangingItem, frameItem, plushItem, memoryVideoItem } from "../../shared/shop.js";
 import {
   dirtTexture,
   grassTexture,
@@ -859,6 +859,123 @@ export function createWorld(canvas, hooks = {}) {
     return new THREE.MeshStandardMaterial({ color, roughness: 0.72, ...extras });
   }
 
+  // Soft sitting horse plushie in a classic coat color.
+  const PLUSH_COATS = {
+    "plush-chestnut": { coat: 0xa8562b, mane: 0x6e3418, legs: 0xa8562b, muzzle: 0x8a4523, marking: "star-blaze" },
+    "plush-bay": { coat: 0x7a3f22, mane: 0x1d1612, legs: 0x241b16, muzzle: 0x3a241a, marking: null },
+    "plush-black": { coat: 0x26232a, mane: 0x141216, legs: 0x1d1a20, muzzle: 0x1d1a20, marking: "star" },
+    "plush-gray": { coat: 0xb9bcc2, mane: 0xe3e5e9, legs: 0xa9adb4, muzzle: 0x9a9ea6, marking: "dapple" },
+    "plush-palomino": { coat: 0xd9ad5c, mane: 0xf3e6c0, legs: 0xd9ad5c, muzzle: 0xc79a50, marking: null },
+    "plush-buckskin": { coat: 0xc9a466, mane: 0x2a211a, legs: 0x3a2e24, muzzle: 0x4a3a2c, marking: null },
+    "plush-paint": { coat: 0x7b4a2c, mane: 0x3a261a, legs: 0xf1ece2, muzzle: 0xe9c9bd, marking: "paint" },
+    "plush-appaloosa": { coat: 0x9c5a34, mane: 0x4a2c1c, legs: 0x8c5030, muzzle: 0xd8b9ad, marking: "blanket" },
+    "plush-cremello": { coat: 0xf3efe6, mane: 0xfbf8f0, legs: 0xf3efe6, muzzle: 0xe7b3ad, marking: null },
+  };
+
+  function plushHorse(itemId) {
+    const c = PLUSH_COATS[itemId] || PLUSH_COATS["plush-chestnut"];
+    const group = new THREE.Group();
+    const soft = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.96, metalness: 0 });
+    const coat = soft(c.coat);
+    const maneMat = soft(c.mane);
+    const legMat = soft(c.legs);
+    const white = soft(0xf6f2ea);
+    const add = (mesh, x, y, z, sx = 1, sy = 1, sz = 1) => {
+      mesh.position.set(x, y, z);
+      mesh.scale.set(sx, sy, sz);
+      mesh.castShadow = true;
+      group.add(mesh);
+      return mesh;
+    };
+    const ball = (r, m = coat, seg = 18) => new THREE.Mesh(new THREE.SphereGeometry(r, seg, seg), m);
+
+    // seated body: round rump on the ground, chest lifted
+    add(ball(0.13), 0, 0.13, -0.03, 1.05, 0.95, 1.2);
+    add(ball(0.1), 0, 0.2, 0.06, 0.95, 1.0, 0.9);
+    // folded back legs / haunches at the sides
+    add(ball(0.06, legMat), -0.11, 0.065, -0.05, 0.8, 0.9, 1.5);
+    add(ball(0.06, legMat), 0.11, 0.065, -0.05, 0.8, 0.9, 1.5);
+    // stubby front legs stretched forward
+    for (const sx of [-1, 1]) {
+      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.09, 4, 10), legMat);
+      leg.rotation.x = Math.PI / 2 - 0.25;
+      add(leg, sx * 0.05, 0.04, 0.13);
+      add(ball(0.032, legMat, 12), sx * 0.05, 0.032, 0.2, 1, 0.8, 1.1);
+    }
+    // neck and head
+    const neck = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.09, 4, 12), coat);
+    neck.rotation.x = 0.45;
+    add(neck, 0, 0.31, 0.1);
+    add(ball(0.065), 0, 0.4, 0.15, 0.95, 1.0, 1.0);
+    const snout = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.035, 4, 12), soft(c.muzzle));
+    snout.rotation.x = Math.PI / 2 - 0.35;
+    add(snout, 0, 0.375, 0.215);
+    const nostrilMat = soft(0x3a2a26);
+    add(ball(0.006, nostrilMat, 8), -0.014, 0.372, 0.252);
+    add(ball(0.006, nostrilMat, 8), 0.014, 0.372, 0.252);
+    // perked ears
+    for (const sx of [-1, 1]) {
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.06, 10), coat);
+      ear.rotation.z = -sx * 0.2;
+      add(ear, sx * 0.035, 0.47, 0.135);
+      const inner = new THREE.Mesh(new THREE.ConeGeometry(0.011, 0.038, 8), soft(0xd9a7a0));
+      inner.rotation.z = -sx * 0.2;
+      add(inner, sx * 0.035, 0.468, 0.146);
+    }
+    // glossy button eyes with a tiny highlight
+    const eyeMat = new THREE.MeshStandardMaterial({ color: 0x0d0b0a, roughness: 0.12, metalness: 0.1 });
+    for (const sx of [-1, 1]) {
+      add(ball(0.013, eyeMat, 12), sx * 0.046, 0.415, 0.19);
+      add(ball(0.004, white, 6), sx * 0.05, 0.42, 0.2);
+    }
+    // blush cheeks
+    const blush = new THREE.MeshStandardMaterial({ color: 0xe59a9a, roughness: 1, transparent: true, opacity: 0.55 });
+    add(ball(0.014, blush, 10), -0.05, 0.385, 0.2, 1, 0.7, 0.4);
+    add(ball(0.014, blush, 10), 0.05, 0.385, 0.2, 1, 0.7, 0.4);
+    // soft mane along the neck and a forelock
+    for (let i = 0; i < 5; i += 1) {
+      const t = i / 4;
+      add(ball(0.026 - t * 0.004, maneMat, 10), 0, 0.44 - t * 0.13, 0.1 - t * 0.07, 0.7, 1, 1.1);
+    }
+    add(ball(0.024, maneMat, 10), 0, 0.455, 0.165, 1.1, 0.7, 0.8);
+    // tail
+    const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.025, 0.1, 4, 10), maneMat);
+    tail.rotation.x = -0.9;
+    add(tail, 0.03, 0.08, -0.17);
+    add(ball(0.03, maneMat, 10), 0.04, 0.035, -0.2, 1, 0.7, 1.2);
+
+    // coat markings
+    if (c.marking === "star" || c.marking === "star-blaze") {
+      add(ball(0.012, white, 8), 0, 0.43, 0.208, 1, 1, 0.35);
+    }
+    if (c.marking === "star-blaze") {
+      const blaze = new THREE.Mesh(new THREE.CapsuleGeometry(0.008, 0.035, 3, 8), white);
+      blaze.rotation.x = 0.5;
+      add(blaze, 0, 0.398, 0.222);
+    }
+    if (c.marking === "dapple") {
+      const dapple = soft(0xa3a8b0);
+      [[-0.08, 0.17, -0.06], [0.07, 0.19, -0.08], [-0.05, 0.12, -0.14], [0.06, 0.11, -0.13], [0, 0.22, -0.1]].forEach(([x, y, z]) =>
+        add(ball(0.022, dapple, 8), x, y, z, 1, 1, 0.25)
+      );
+    }
+    if (c.marking === "paint") {
+      add(ball(0.06, white, 12), -0.1, 0.15, 0.0, 0.35, 1, 1.1);
+      add(ball(0.05, white, 12), 0.11, 0.12, -0.07, 0.35, 0.9, 1);
+      add(ball(0.045, white, 12), 0.0, 0.2, -0.15, 1, 0.8, 0.35);
+      add(ball(0.03, white, 10), 0.03, 0.41, 0.2, 0.8, 1.2, 0.3);
+    }
+    if (c.marking === "blanket") {
+      add(ball(0.1, white, 14), 0, 0.15, -0.1, 1.05, 0.8, 0.55);
+      const spot = soft(0x5a3320);
+      [[-0.05, 0.19, -0.13], [0.04, 0.2, -0.13], [0, 0.13, -0.155], [-0.06, 0.11, -0.14], [0.06, 0.12, -0.14]].forEach(([x, y, z]) =>
+        add(ball(0.014, spot, 8), x, y, z, 1, 1, 0.5)
+      );
+    }
+    group.scale.setScalar(1.15);
+    return group;
+  }
+
   function shopAccent(itemId) {
     const group = new THREE.Group();
     if (itemId === "hay-bale") {
@@ -1052,11 +1169,12 @@ export function createWorld(canvas, hooks = {}) {
 
   function addShopAccents(parent, memorial) {
     // Frame upgrades change the portrait frame itself; they are not placed as stall accents.
-    const gifts = [...(memorial.gifts || [])].filter((gift) => !frameItem(gift.itemId)).sort((a, b) =>
+    const gifts = [...(memorial.gifts || [])].filter((gift) => !frameItem(gift.itemId) && !memoryVideoItem(gift.itemId)).sort((a, b) =>
       String(a.createdAt || "").localeCompare(String(b.createdAt || ""))
     );
     const hanging = gifts.filter((gift) => isHangingItem(gift.itemId));
-    const floor = gifts.filter((gift) => !isHangingItem(gift.itemId)).slice(0, 8);
+    const floor = gifts.filter((gift) => !isHangingItem(gift.itemId) && !plushItem(gift.itemId)).slice(0, 8);
+    const plushies = gifts.filter((gift) => plushItem(gift.itemId)).slice(0, 6);
     const slots = hangSlots(memorial.location, memorial.doorStyle);
     hanging.slice(0, slots.length).forEach((gift, index) => {
       const accent = hangingAccent(gift.itemId);
@@ -1070,6 +1188,18 @@ export function createWorld(canvas, hooks = {}) {
       const row = Math.floor(index / 4);
       accent.position.set(-0.42 + col * 0.28, 0.02, 0.36 + row * 0.22);
       parent.add(accent);
+    });
+    // Plush horses sit neatly in a row at the base of the stall door or fence post, in front of the keepsakes.
+    const plushZ = floor.length ? 0.36 + Math.ceil(floor.length / 4) * 0.22 + 0.04 : 0.4;
+    plushies.forEach((gift, index) => {
+      const plush = plushHorse(gift.itemId);
+      const perRow = 3;
+      const col = index % perRow;
+      const row = Math.floor(index / perRow);
+      const count = Math.min(perRow, plushies.length - row * perRow);
+      plush.position.set((col - (count - 1) / 2) * 0.3, 0.0, plushZ + row * 0.3);
+      plush.rotation.y = (col - (count - 1) / 2) * -0.25;
+      parent.add(plush);
     });
   }
 

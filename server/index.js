@@ -13,6 +13,7 @@ import {
   purgeExpiredRemovals,
   serializeMemorial,
   applyFrameUpgrade,
+  addVideoSlot,
   nextSlot,
   initSchema,
   DOOR_STYLES,
@@ -43,6 +44,12 @@ import {
   FRAME_ITEMS,
   FRAME_SWATCHES,
   isValidFrameColor,
+  MEMORY_VIDEO,
+  memoryVideoItem,
+  MAX_MEMORY_VIDEOS,
+  MAX_VIDEO_BYTES,
+  VIDEO_MIME_TYPES,
+  PLUSH_ITEMS,
 } from "../shared/shop.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -202,6 +209,8 @@ app.get("/api/shop", (_req, res) => {
     frames: FRAME_ITEMS,
     frameSwatches: FRAME_SWATCHES,
     photoPacks: PHOTO_PACKS,
+    memoryVideo: MEMORY_VIDEO,
+    plushies: PLUSH_ITEMS,
   });
 });
 
@@ -302,6 +311,10 @@ app.post("/api/memorials/:id/gifts", async (req, res) => {
     return;
   }
   const frame = frameItem(item.id);
+  if (memoryVideoItem(item.id) && (memorial.videoLimit || 0) >= MAX_MEMORY_VIDEOS) {
+    res.status(409).json({ error: "This memorial already has the most Memory Videos it can hold." });
+    return;
+  }
   let frameColor = null;
   if (frame?.customColor) {
     frameColor = String(req.body.frameColor ?? "").trim().toLowerCase();
@@ -327,11 +340,136 @@ app.post("/api/memorials/:id/gifts", async (req, res) => {
     [id("gift"), memorial.id, item.id, gifterName, item.priceCents, nowIso()]
   );
   if (frame) await applyFrameUpgrade(memorial.id, frame.frameStyle, frameColor);
+  if (memoryVideoItem(item.id)) await addVideoSlot(memorial.id);
   res.status(201).json({
     preview: true,
     memorial: await getMemorial(memorial.id),
   });
 });
+
+
+// ---- Memory Video add-on -------------------------------------------------
+const videoUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_VIDEO_BYTES },
+});
+
+function withVideo(handler) {
+  return (req, res, next) => {
+    videoUpload.single("video")(req, res, (err) => {
+      if (err) {
+        const tooBig = err.code === "LIMIT_FILE_SIZE";
+        res.status(tooBig ? 413 : 400).json({
+          error: tooBig ? "That video is too large. Please choose a clip up to 15 MB." : "The video could not be saved.",
+        });
+        return;
+      }
+      Promise.resolve(handler(req, res)).catch(next);
+    });
+  };
+}
+
+// Detect the real container from the file bytes (phones sometimes send odd MIME types).
+function sniffVideoType(buf, declared, originalName) {
+  if (!buf || buf.length < 12) return null;
+  if (buf.toString("latin1", 4, 8) === "ftyp") {
+    const brand = buf.toString("latin1", 8, 12);
+    return brand === "qt  " ? "video/quicktime" : "video/mp4";
+  }
+  if (buf[0] === 0x1a && buf[1] === 0x45 && buf[2] === 0xdf && buf[3] === 0xa3) return "video/webm";
+  const ext = path.extname(originalName || "").toLowerCase();
+  if (VIDEO_MIME_TYPES.includes(declared)) return declared === "video/x-m4v" ? "video/mp4" : declared;
+  if ([".mp4", ".m4v"].includes(ext)) return "video/mp4";
+  if (ext === ".mov") return "video/quicktime";
+  if (ext === ".webm") return "video/webm";
+  return null;
+}
+
+app.post(
+  "/api/memorials/:id/videos",
+  withVideo(async (req, res) => {
+    const memorial = await getMemorial(req.params.id);
+    if (!memorial) {
+      res.status(404).json({ error: "That memorial could not be found." });
+      return;
+    }
+    if (!req.file) {
+      res.status(400).json({ error: "Please choose a video to add." });
+      return;
+    }
+    if ((memorial.videos || []).length >= (memorial.videoLimit || 0)) {
+      res.status(409).json({ error: "Add a Memory Video ($4.99) before uploading a video." });
+      return;
+    }
+    const mimeType = sniffVideoType(req.file.buffer, req.file.mimetype, req.file.originalname);
+    if (!mimeType) {
+      res.status(400).json({ error: "Please upload an MP4, MOV, or WebM video." });
+      return;
+    }
+    const caption = cleanMultiline(req.body?.caption, 240);
+    await run(
+      "INSERT INTO memorial_videos (id, memorial_id, mime_type, bytes, byte_size, caption, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      [id("vid"), memorial.id, mimeType, req.file.buffer, req.file.buffer.length, caption, nowIso()]
+    );
+    res.status(201).json({ memorial: await getMemorial(memorial.id) });
+  })
+);
+
+function parseRange(header, size) {
+  const match = /^bytes=(\d*)-(\d*)$/.exec(String(header || "").trim());
+  if (!match || (match[1] === "" && match[2] === "")) return null;
+  let start;
+  let end;
+  if (match[1] === "") {
+    const suffix = Number(match[2]);
+    if (!suffix) return { unsatisfiable: true };
+    start = Math.max(0, size - suffix);
+    end = size - 1;
+  } else {
+    start = Number(match[1]);
+    end = match[2] === "" ? size - 1 : Math.min(Number(match[2]), size - 1);
+  }
+  if (start >= size || start > end) return { unsatisfiable: true };
+  return { start, end };
+}
+
+async function serveVideo(req, res) {
+  const row = await get(
+    "SELECT mime_type, bytes, byte_size FROM memorial_videos WHERE id = ? AND memorial_id = ?",
+    [clean(req.params.videoId, 60), clean(req.params.id, 60)]
+  );
+  if (!row) {
+    res.status(404).json({ error: "That video could not be found." });
+    return;
+  }
+  const bytes = Buffer.from(row.bytes);
+  const size = bytes.length;
+  res.setHeader("Content-Type", row.mime_type || "video/mp4");
+  res.setHeader("Accept-Ranges", "bytes");
+  res.setHeader("Cache-Control", "public, max-age=86400");
+  res.setHeader("Content-Disposition", "inline");
+  const range = req.headers.range ? parseRange(req.headers.range, size) : null;
+  if (range?.unsatisfiable) {
+    res.setHeader("Content-Range", "bytes */" + size);
+    res.status(416).end();
+    return;
+  }
+  if (range) {
+    const chunk = bytes.subarray(range.start, range.end + 1);
+    res.status(206);
+    res.setHeader("Content-Range", "bytes " + range.start + "-" + range.end + "/" + size);
+    res.setHeader("Content-Length", String(chunk.length));
+    if (req.method === "HEAD") { res.end(); return; }
+    res.end(chunk);
+    return;
+  }
+  res.setHeader("Content-Length", String(size));
+  if (req.method === "HEAD") { res.end(); return; }
+  res.end(bytes);
+}
+
+app.get("/api/memorials/:id/videos/:videoId", serveVideo);
+app.head("/api/memorials/:id/videos/:videoId", serveVideo);
 
 app.get("/api/slots", async (_req, res) => {
   res.json({

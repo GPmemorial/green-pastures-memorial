@@ -1048,3 +1048,18 @@ legend { padding: 0 4px; font-weight: 700; }
 }
 .frame-buy:disabled { opacity: 0.55; cursor: default; }
 .frame-shop-note { margin: 0 0 4px; }
+
+/* Memory Video */
+.memory-video-block { display: grid; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(90, 62, 38, 0.18); }
+.memory-video-block[hidden] { display: none; }
+.memory-video-title { margin: 0; font-size: 1.05rem; }
+.memory-video-card { display: grid; gap: 6px; cursor: default; text-align: left; }
+.memory-video-limit { display: block; font-size: 0.82rem; font-weight: 600; color: #6b4a2c; letter-spacing: 0.01em; }
+.memory-video-form { display: grid; gap: 10px; }
+.memory-video-form label { display: grid; gap: 6px; }
+.memory-video-preview { width: 100%; max-height: 260px; border-radius: 12px; background: #1a1410; }
+.memory-video-more summary { cursor: pointer; font-size: 0.9rem; color: #6b4a2c; margin-bottom: 8px; }
+.memory-video-gallery { display: grid; gap: 14px; margin: 12px 0 4px; }
+.memory-video-item { margin: 0; display: grid; gap: 6px; }
+.memory-video-item video { display: block; width: 100%; max-height: 420px; border-radius: 12px; background: #14100d; box-shadow: 0 0 0 3px #1c1c1f, 0 6px 18px rgba(0, 0, 0, 0.25); }
+.memory-video-caption { margin: 0; }

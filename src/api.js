@@ -98,6 +98,16 @@ export async function confirmCheckout(sessionId) {
   return parse(await fetch(`/api/checkout/session/${encodeURIComponent(sessionId)}`));
 }
 
+export async function uploadMemoryVideo(id, file, caption = "") {
+  const data = new FormData();
+  data.set("video", file);
+  if (caption) data.set("caption", caption);
+  const result = await parse(
+    await fetch("/api/memorials/" + id + "/videos", { method: "POST", body: data })
+  );
+  return result.memorial;
+}
+
 export async function uploadExtraPhoto(id, file, caption = "") {
   const data = new FormData();
   data.set("photo", file);

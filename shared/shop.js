@@ -5,7 +5,43 @@ export const SHOP_CATEGORIES = [
   { id: "treats", label: "Treats" },
   { id: "halters", label: "Halters" },
   { id: "frames", label: "Portrait Frames" },
+  { id: "media", label: "Extra Photos & Videos" },
+  { id: "plushies", label: "Plush Horses" },
 ];
+
+// Memory Video: one short phone clip in the memorial's photo & memory gallery, per purchase.
+export const MEMORY_VIDEO = {
+  id: "memory-video",
+  category: "media",
+  name: "Memory Video",
+  priceCents: 499,
+  blurb: "Add a short phone video of them to the photo & memory gallery. Up to 15 MB — MP4, MOV, or WebM.",
+};
+export const MAX_MEMORY_VIDEOS = 6;
+export const MAX_VIDEO_BYTES = 15 * 1024 * 1024;
+export const VIDEO_MIME_TYPES = ["video/mp4", "video/quicktime", "video/webm", "video/x-m4v"];
+
+export function memoryVideoItem(itemId) {
+  return itemId === MEMORY_VIDEO.id ? MEMORY_VIDEO : null;
+}
+
+// Plush Horses: soft sitting horse plushies in every classic coat color, set at the base of their place.
+export const PLUSH_ITEMS = [
+  { id: "plush-chestnut", name: "Chestnut Horse Plushie", blurb: "A warm chestnut plushie with a cute white star and blaze." },
+  { id: "plush-bay", name: "Bay Horse Plushie", blurb: "A rich bay plushie with a black mane, tail, and lower legs." },
+  { id: "plush-black", name: "Black Horse Plushie", blurb: "A sleek black plushie with a tiny white star." },
+  { id: "plush-gray", name: "Dapple Gray Horse Plushie", blurb: "A soft silver-gray plushie with gentle dapple tones and a silver mane." },
+  { id: "plush-palomino", name: "Palomino Horse Plushie", blurb: "A golden plushie with a cream flaxen mane and tail." },
+  { id: "plush-buckskin", name: "Buckskin Horse Plushie", blurb: "A warm tan dun plushie with dark points, mane, and tail." },
+  { id: "plush-paint", name: "Paint / Pinto Horse Plushie", blurb: "A cheerful brown-and-white patched plushie." },
+  { id: "plush-appaloosa", name: "Appaloosa Horse Plushie", blurb: "A warm-coated plushie with a spotted blanket over the rump." },
+  { id: "plush-cremello", name: "White / Cremello Horse Plushie", blurb: "A soft snow-white cream plushie with a warm pink muzzle." },
+].map((item) => ({ ...item, category: "plushies", priceCents: 499 }));
+
+export function plushItem(itemId) {
+  return PLUSH_ITEMS.find((item) => item.id === itemId) || null;
+}
+
 
 export const SHOP_ITEMS = [
   {
@@ -244,7 +280,7 @@ export const PHOTO_PACKS = [
 export const MAX_EXTRA_PHOTOS = 6;
 
 export function shopItem(itemId) {
-  return SHOP_ITEMS.find((item) => item.id === itemId) || frameItem(itemId);
+  return SHOP_ITEMS.find((item) => item.id === itemId) || frameItem(itemId) || memoryVideoItem(itemId) || plushItem(itemId);
 }
 
 export function photoPack(packId) {
