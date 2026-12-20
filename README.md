@@ -16,7 +16,7 @@ Inspired by the gentle walk-through feeling of [Light a Paw](https://lightapaw.c
 
 Creating a memorial, lighting a lantern, leaving a simple carrot, apple, or wildflowers, and signing the guestbook are free. One main portrait is free with every memorial. Extra photo packs and shop items are optional paid add-ons. Checkout is a preview until Stripe is connected, and live email sending will hook up to Resend or Postmark on launch.
 
-Memorials, extra photos, tributes, guestbook notes, and shop gifts are stored in SQLite and survive reloads. Emails and private edit keys are never returned by the public memorial API.
+Memorials, extra photos, tributes, guestbook notes, shop gifts, photo-pack purchases, optional emails, and uploaded photos are stored in the published Postgres database when `DATABASE_URL` is set. On this machine, the same records fall back to local SQLite and the `uploads/` folder. Emails and private edit keys are never returned by the public memorial API.
 
 ## Run locally
 
@@ -44,6 +44,6 @@ The Vite app runs on port 5173 and proxies `/api` and `/uploads` to the server o
 
 ## Data
 
-- SQLite database: `data/greenpastures.db`
-- Uploaded photos: `uploads/`
-- Sample memorials are seeded the first time the server starts
+- Published app: Postgres via `DATABASE_URL`, with schema in `migrations/` and uploaded photos stored with the memorial records
+- Local fallback: SQLite database `data/greenpastures.db` and uploaded photos in `uploads/`
+- Sample memorials are seeded the first time the server starts against an empty database

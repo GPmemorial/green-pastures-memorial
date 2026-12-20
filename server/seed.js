@@ -1,4 +1,4 @@
-import { db, giftCount, id, memorialCount } from "./db.js";
+import { get, giftCount, id, memorialCount, run } from "./db.js";
 
 const samples = [
   {
@@ -132,67 +132,63 @@ const samples = [
   },
 ];
 
-export function seedIfEmpty() {
-  if (memorialCount() > 0) return;
-
-  const insertMemorial = db.prepare(`
-    INSERT INTO memorials (
-      id, horse_name, barn_name, birth_year, passing_year, tribute, photo_path,
-      portrait_seed, location, slot_index, door_style, golden_glow, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?)
-  `);
-  const insertTribute = db.prepare(
-    `INSERT INTO tributes (id, memorial_id, kind, created_at) VALUES (?, ?, ?, ?)`
-  );
-  const insertNote = db.prepare(
-    `INSERT INTO guestbook (id, memorial_id, display_name, message, created_at) VALUES (?, ?, ?, ?, ?)`
-  );
+export async function seedIfEmpty() {
+  if ((await memorialCount()) > 0) return;
 
   const base = Date.now() - 1000 * 60 * 60 * 24 * 20;
 
-  samples.forEach((sample, index) => {
+  for (const [index, sample] of samples.entries()) {
     const memorialId = id("horse");
     const created = new Date(base + index * 1000 * 60 * 60 * 18).toISOString();
-    insertMemorial.run(
-      memorialId,
-      sample.horseName,
-      sample.barnName,
-      sample.birthYear,
-      sample.passingYear,
-      sample.tribute,
-      sample.portraitSeed,
-      sample.location,
-      sample.slotIndex,
-      sample.doorStyle,
-      sample.goldenGlow,
-      created
+    await run(
+      `INSERT INTO memorials (
+        id, horse_name, barn_name, birth_year, passing_year, tribute, photo_path,
+        portrait_seed, location, slot_index, door_style, golden_glow, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?)`,
+      [
+        memorialId,
+        sample.horseName,
+        sample.barnName,
+        sample.birthYear,
+        sample.passingYear,
+        sample.tribute,
+        sample.portraitSeed,
+        sample.location,
+        sample.slotIndex,
+        sample.doorStyle,
+        sample.goldenGlow,
+        created,
+      ]
     );
 
     let t = 0;
     for (const [kind, count] of Object.entries(sample.tributes)) {
       for (let i = 0; i < count; i += 1) {
-        insertTribute.run(
+        await run(`INSERT INTO tributes (id, memorial_id, kind, created_at) VALUES (?, ?, ?, ?)`, [
           id("trib"),
           memorialId,
           kind,
-          new Date(base + index * 3600000 + t * 60000).toISOString()
-        );
+          new Date(base + index * 3600000 + t * 60000).toISOString(),
+        ]);
         t += 1;
       }
     }
 
-    sample.notes.forEach((note, noteIndex) => {
-      insertNote.run(
-        id("note"),
-        memorialId,
-        note[0],
-        note[1],
-        new Date(base + index * 3600000 + noteIndex * 7200000).toISOString()
+    for (const [noteIndex, note] of sample.notes.entries()) {
+      await run(
+        `INSERT INTO guestbook (id, memorial_id, display_name, message, created_at) VALUES (?, ?, ?, ?, ?)`,
+        [
+          id("note"),
+          memorialId,
+          note[0],
+          note[1],
+          new Date(base + index * 3600000 + noteIndex * 7200000).toISOString(),
+        ]
       );
-    });
-  });
+    }
+  }
 
-  seedGiftsIfEmpty();
+  await seedGiftsIfEmpty();
 }
 
 const SAMPLE_GIFTS = [
@@ -205,24 +201,23 @@ const SAMPLE_GIFTS = [
   ["Bramble", "sugar-cubes", "Nell", 199],
 ];
 
-export function seedGiftsIfEmpty() {
-  if (giftCount() > 0) return;
-  const find = db.prepare(`SELECT id FROM memorials WHERE horse_name = ?`);
-  const insert = db.prepare(
-    `INSERT INTO gifts (id, memorial_id, item_id, gifter_name, price_cents, created_at)
-     VALUES (?, ?, ?, ?, ?, ?)`
-  );
+export async function seedGiftsIfEmpty() {
+  if ((await giftCount()) > 0) return;
   const base = Date.now() - 1000 * 60 * 60 * 24 * 8;
-  SAMPLE_GIFTS.forEach((gift, index) => {
-    const memorial = find.get(gift[0]);
-    if (!memorial) return;
-    insert.run(
-      id("gift"),
-      memorial.id,
-      gift[1],
-      gift[2],
-      gift[3],
-      new Date(base + index * 3600000 * 5).toISOString()
+  for (const [index, gift] of SAMPLE_GIFTS.entries()) {
+    const memorial = await get(`SELECT id FROM memorials WHERE horse_name = ?`, [gift[0]]);
+    if (!memorial) continue;
+    await run(
+      `INSERT INTO gifts (id, memorial_id, item_id, gifter_name, price_cents, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [
+        id("gift"),
+        memorial.id,
+        gift[1],
+        gift[2],
+        gift[3],
+        new Date(base + index * 3600000 * 5).toISOString(),
+      ]
     );
-  });
+  }
 }

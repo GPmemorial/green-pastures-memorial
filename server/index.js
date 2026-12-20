@@ -4,7 +4,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  db,
   id,
   nowIso,
   listMemorials,
@@ -14,12 +13,17 @@ import {
   purgeExpiredRemovals,
   serializeMemorial,
   nextSlot,
+  initSchema,
   DOOR_STYLES,
   TRIBUTE_KINDS,
   BARN_SLOTS,
   PADDOCK_SLOTS,
+  get,
+  run,
 } from "./db.js";
 import { seedGiftsIfEmpty, seedIfEmpty } from "./seed.js";
+import { initStore, storageMode } from "./sql.js";
+import { deleteAsset, readAsset, saveAsset } from "./assets.js";
 import {
   shopItem,
   photoPack,
@@ -30,13 +34,7 @@ import {
 } from "../shared/shop.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const uploadsDir = path.join(root, "uploads");
 const distDir = path.join(root, "dist");
-fs.mkdirSync(uploadsDir, { recursive: true });
-
-seedIfEmpty();
-seedGiftsIfEmpty();
-purgeExpiredRemovals();
 
 function newToken() {
   return crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "").slice(0, 8);
@@ -53,13 +51,13 @@ function placeLabel(memorial) {
   return `barn stall ${memorial.slotIndex + 1}`;
 }
 
-function serializeOwnerMemorial(row) {
+async function serializeOwnerMemorial(row) {
   if (!row.removed_at) return getMemorial(row.id);
   return serializeMemorial(row, { detail: true });
 }
 
-function requireOwner(req, res) {
-  const row = getMemorialRow(req.params.id);
+async function requireOwner(req, res) {
+  const row = await getMemorialRow(req.params.id);
   const token = clean(req.body?.token || req.query?.token || req.headers["x-edit-token"], 80);
   if (!tokenMatches(row, token)) {
     res.status(403).json({ error: "This private edit link is not valid on this memorial." });
@@ -72,19 +70,9 @@ const app = express();
 const port = Number(process.env.PORT || 3000);
 
 app.use(express.json({ limit: "200kb" }));
-app.use("/uploads", express.static(uploadsDir, { maxAge: "7d" }));
 
 const upload = multer({
-  storage: multer.diskStorage({
-    destination: uploadsDir,
-    filename: (_req, file, cb) => {
-      const ext = path.extname(file.originalname || "").toLowerCase();
-      const safe = [".jpg", ".jpeg", ".png", ".webp", ".gif"].includes(ext)
-        ? ext
-        : ".jpg";
-      cb(null, `${id("photo")}${safe}`);
-    },
-  }),
+  storage: multer.memoryStorage(),
   limits: { fileSize: 4 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
     if (!file.mimetype || !file.mimetype.startsWith("image/")) {
@@ -109,16 +97,60 @@ function cleanMultiline(value, max) {
     .slice(0, max);
 }
 
+function photoFilename(file) {
+  const ext = path.extname(file.originalname || "").toLowerCase();
+  const safe = [".jpg", ".jpeg", ".png", ".webp", ".gif"].includes(ext) ? ext : ".jpg";
+  return `${id("photo")}${safe}`;
+}
+
+function contentTypeFor(name, fallback) {
+  if (fallback) return fallback;
+  const ext = path.extname(name).toLowerCase();
+  if (ext === ".png") return "image/png";
+  if (ext === ".webp") return "image/webp";
+  if (ext === ".gif") return "image/gif";
+  return "image/jpeg";
+}
+
+async function persistPhoto(file) {
+  const filename = photoFilename(file);
+  await saveAsset(filename, file.buffer, file.mimetype || contentTypeFor(filename));
+  return filename;
+}
+
+function withPhoto(handler) {
+  return (req, res, next) => {
+    upload.single("photo")(req, res, (err) => {
+      if (err) {
+        res.status(400).json({ error: err.message || "The photo could not be saved." });
+        return;
+      }
+      Promise.resolve(handler(req, res)).catch(next);
+    });
+  };
+}
+
+app.get("/uploads/:name", async (req, res) => {
+  const asset = await readAsset(req.params.name);
+  if (!asset) {
+    res.status(404).end();
+    return;
+  }
+  res.setHeader("Cache-Control", "public, max-age=604800");
+  res.type(contentTypeFor(req.params.name, asset.contentType));
+  res.send(Buffer.from(asset.bytes));
+});
+
 app.get("/api/health", (_req, res) => {
-  res.json({ ok: true });
+  res.json({ ok: true, storage: storageMode() });
 });
 
-app.get("/api/memorials", (_req, res) => {
-  res.json({ memorials: listMemorials() });
+app.get("/api/memorials", async (_req, res) => {
+  res.json({ memorials: await listMemorials() });
 });
 
-app.get("/api/memorials/:id", (req, res) => {
-  const memorial = getMemorial(req.params.id);
+app.get("/api/memorials/:id", async (req, res) => {
+  const memorial = await getMemorial(req.params.id);
   if (!memorial) {
     res.status(404).json({ error: "That memorial could not be found." });
     return;
@@ -135,8 +167,8 @@ app.get("/api/shop", (_req, res) => {
   });
 });
 
-app.post("/api/memorials/:id/photo-packs", (req, res) => {
-  const memorial = getMemorial(req.params.id);
+app.post("/api/memorials/:id/photo-packs", async (req, res) => {
+  const memorial = await getMemorial(req.params.id);
   if (!memorial) {
     res.status(404).json({ error: "That memorial could not be found." });
     return;
@@ -154,22 +186,19 @@ app.post("/api/memorials/:id/photo-packs", (req, res) => {
     res.status(409).json({ error: "This memorial already has the full memory album." });
     return;
   }
-  db.prepare(
-    `INSERT INTO photo_packs (id, memorial_id, pack_id, price_cents, created_at) VALUES (?, ?, ?, ?, ?)`
-  ).run(id("pack"), memorial.id, pack.id, pack.priceCents, nowIso());
-  db.prepare(`UPDATE memorials SET extra_photo_limit = ? WHERE id = ?`).run(nextLimit, memorial.id);
-  res.status(201).json({ preview: true, memorial: getMemorial(memorial.id) });
+  await run(
+    `INSERT INTO photo_packs (id, memorial_id, pack_id, price_cents, created_at) VALUES (?, ?, ?, ?, ?)`,
+    [id("pack"), memorial.id, pack.id, pack.priceCents, nowIso()]
+  );
+  await run(`UPDATE memorials SET extra_photo_limit = ? WHERE id = ?`, [nextLimit, memorial.id]);
+  res.status(201).json({ preview: true, memorial: await getMemorial(memorial.id) });
 });
 
-app.post("/api/memorials/:id/photos", (req, res) => {
-  upload.single("photo")(req, res, (err) => {
-    if (err) {
-      res.status(400).json({ error: err.message || "The photo could not be saved." });
-      return;
-    }
-    const memorial = getMemorial(req.params.id);
+app.post(
+  "/api/memorials/:id/photos",
+  withPhoto(async (req, res) => {
+    const memorial = await getMemorial(req.params.id);
     if (!memorial) {
-      if (req.file) fs.unlink(req.file.path, () => {});
       res.status(404).json({ error: "That memorial could not be found." });
       return;
     }
@@ -178,20 +207,21 @@ app.post("/api/memorials/:id/photos", (req, res) => {
       return;
     }
     if (memorial.extraPhotos.length >= memorial.extraPhotoLimit) {
-      fs.unlink(req.file.path, () => {});
       res.status(409).json({ error: "Add a photo pack before uploading more photos." });
       return;
     }
-    db.prepare(
+    const filename = await persistPhoto(req.file);
+    await run(
       `INSERT INTO memorial_photos (id, memorial_id, photo_path, sort_order, created_at)
-       VALUES (?, ?, ?, ?, ?)`
-    ).run(id("pic"), memorial.id, req.file.filename, memorial.extraPhotos.length, nowIso());
-    res.status(201).json({ memorial: getMemorial(memorial.id) });
-  });
-});
+       VALUES (?, ?, ?, ?, ?)`,
+      [id("pic"), memorial.id, filename, memorial.extraPhotos.length, nowIso()]
+    );
+    res.status(201).json({ memorial: await getMemorial(memorial.id) });
+  })
+);
 
-app.post("/api/memorials/:id/gifts", (req, res) => {
-  const memorial = getMemorial(req.params.id);
+app.post("/api/memorials/:id/gifts", async (req, res) => {
+  const memorial = await getMemorial(req.params.id);
   if (!memorial) {
     res.status(404).json({ error: "That memorial could not be found." });
     return;
@@ -202,58 +232,50 @@ app.post("/api/memorials/:id/gifts", (req, res) => {
     res.status(400).json({ error: "Please choose an item from the shop." });
     return;
   }
-  db.prepare(
+  await run(
     `INSERT INTO gifts (id, memorial_id, item_id, gifter_name, price_cents, created_at)
-     VALUES (?, ?, ?, ?, ?, ?)`
-  ).run(id("gift"), memorial.id, item.id, gifterName, item.priceCents, nowIso());
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    [id("gift"), memorial.id, item.id, gifterName, item.priceCents, nowIso()]
+  );
   res.status(201).json({
     preview: true,
-    memorial: getMemorial(memorial.id),
+    memorial: await getMemorial(memorial.id),
   });
 });
 
-app.get("/api/slots", (_req, res) => {
+app.get("/api/slots", async (_req, res) => {
   res.json({
-    barn: { total: BARN_SLOTS, next: nextSlot("barn") },
-    paddock: { total: PADDOCK_SLOTS, next: nextSlot("paddock") },
+    barn: { total: BARN_SLOTS, next: await nextSlot("barn") },
+    paddock: { total: PADDOCK_SLOTS, next: await nextSlot("paddock") },
   });
 });
 
-app.post("/api/memorials", (req, res) => {
-  upload.single("photo")(req, res, (err) => {
-    if (err) {
-      res.status(400).json({ error: err.message || "The photo could not be saved." });
-      return;
-    }
-
+app.post(
+  "/api/memorials",
+  withPhoto(async (req, res) => {
     const horseName = clean(req.body.horseName, 60);
     const barnName = clean(req.body.barnName, 80);
     const birthYear = clean(req.body.birthYear, 12);
     const passingYear = clean(req.body.passingYear, 12);
     const tribute = cleanMultiline(req.body.tribute, 1200);
     const location = req.body.location === "paddock" ? "paddock" : "barn";
-    const doorStyle = DOOR_STYLES.includes(req.body.doorStyle)
-      ? req.body.doorStyle
-      : "classic-oak";
+    const doorStyle = DOOR_STYLES.includes(req.body.doorStyle) ? req.body.doorStyle : "classic-oak";
     const goldenGlow = req.body.goldenGlow === "1" || req.body.goldenGlow === "true" ? 1 : 0;
     const email = clean(req.body.email, 120).toLowerCase();
     const emailUpdates = req.body.emailUpdates === "1" || req.body.emailUpdates === "true" ? 1 : 0;
 
     if (email && !validEmail(email)) {
-      if (req.file) fs.unlink(req.file.path, () => {});
       res.status(400).json({ error: "Please enter a valid email, or leave it blank." });
       return;
     }
 
     if (horseName.length < 1) {
-      if (req.file) fs.unlink(req.file.path, () => {});
       res.status(400).json({ error: "Please share your horse's name." });
       return;
     }
 
-    const slotIndex = nextSlot(location);
+    const slotIndex = await nextSlot(location);
     if (slotIndex == null) {
-      if (req.file) fs.unlink(req.file.path, () => {});
       res.status(409).json({
         error:
           location === "barn"
@@ -266,32 +288,34 @@ app.post("/api/memorials", (req, res) => {
     const memorialId = id("horse");
     const portraitSeed = Math.floor(Math.random() * 900) + 10;
     const editToken = newToken();
-    db.prepare(
+    const photoPath = req.file ? await persistPhoto(req.file) : null;
+    await run(
       `INSERT INTO memorials (
         id, horse_name, barn_name, birth_year, passing_year, tribute, photo_path,
         portrait_seed, location, slot_index, door_style, golden_glow, created_at,
         email, email_updates, edit_token
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    ).run(
-      memorialId,
-      horseName,
-      barnName,
-      birthYear,
-      passingYear,
-      tribute,
-      req.file ? req.file.filename : null,
-      portraitSeed,
-      location,
-      slotIndex,
-      doorStyle,
-      goldenGlow,
-      nowIso(),
-      email || null,
-      email ? emailUpdates : 0,
-      editToken
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        memorialId,
+        horseName,
+        barnName,
+        birthYear,
+        passingYear,
+        tribute,
+        photoPath,
+        portraitSeed,
+        location,
+        slotIndex,
+        doorStyle,
+        goldenGlow,
+        nowIso(),
+        email || null,
+        email ? emailUpdates : 0,
+        editToken,
+      ]
     );
 
-    const memorial = getMemorial(memorialId);
+    const memorial = await getMemorial(memorialId);
     const origin = `${req.protocol}://${req.get("host")}`;
     const visitUrl = `${origin}/#/horse/${memorial.id}`;
     const manageUrl = `${origin}/#/manage/${memorial.id}/${editToken}`;
@@ -329,33 +353,26 @@ app.post("/api/memorials", (req, res) => {
           }
         : null,
     });
-  });
-});
+  })
+);
 
-app.get("/api/manage/:id", (req, res) => {
-  const row = requireOwner(req, res);
+app.get("/api/manage/:id", async (req, res) => {
+  const row = await requireOwner(req, res);
   if (!row) return;
   res.json({
-    memorial: serializeOwnerMemorial(row),
+    memorial: await serializeOwnerMemorial(row),
     email: row.email || "",
-    emailUpdates: Boolean(row.email_updates),
+    emailUpdates: Boolean(Number(row.email_updates)),
     removed: Boolean(row.removed_at),
   });
 });
 
-app.post("/api/manage/:id", (req, res) => {
-  upload.single("photo")(req, res, (err) => {
-    if (err) {
-      res.status(400).json({ error: err.message || "The photo could not be saved." });
-      return;
-    }
-    const row = requireOwner(req, res);
-    if (!row) {
-      if (req.file) fs.unlink(req.file.path, () => {});
-      return;
-    }
+app.post(
+  "/api/manage/:id",
+  withPhoto(async (req, res) => {
+    const row = await requireOwner(req, res);
+    if (!row) return;
     if (row.removed_at) {
-      if (req.file) fs.unlink(req.file.path, () => {});
       res.status(409).json({ error: "This memorial is hidden. Restore it before editing." });
       return;
     }
@@ -370,61 +387,61 @@ app.post("/api/manage/:id", (req, res) => {
     const email = clean(req.body.email, 120).toLowerCase();
     const emailUpdates = req.body.emailUpdates === "1" || req.body.emailUpdates === "true" ? 1 : 0;
     if (email && !validEmail(email)) {
-      if (req.file) fs.unlink(req.file.path, () => {});
       res.status(400).json({ error: "Please enter a valid email, or leave it blank." });
       return;
     }
 
-    if (req.file && row.photo_path) {
-      fs.unlink(path.join(uploadsDir, row.photo_path), () => {});
-    }
-
-    db.prepare(
+    const photoPath = req.file ? await persistPhoto(req.file) : row.photo_path;
+    await run(
       `UPDATE memorials SET
         horse_name = ?, barn_name = ?, birth_year = ?, passing_year = ?, tribute = ?,
         door_style = ?, golden_glow = ?, photo_path = ?, email = ?, email_updates = ?
-       WHERE id = ?`
-    ).run(
-      horseName,
-      barnName,
-      birthYear,
-      passingYear,
-      tribute,
-      doorStyle,
-      goldenGlow,
-      req.file ? req.file.filename : row.photo_path,
-      email || null,
-      email ? emailUpdates : 0,
-      row.id
+       WHERE id = ?`,
+      [
+        horseName,
+        barnName,
+        birthYear,
+        passingYear,
+        tribute,
+        doorStyle,
+        goldenGlow,
+        photoPath,
+        email || null,
+        email ? emailUpdates : 0,
+        row.id,
+      ]
     );
+    if (req.file && row.photo_path && row.photo_path !== photoPath) {
+      await deleteAsset(row.photo_path);
+    }
 
-    res.json({ memorial: getMemorial(row.id) });
-  });
-});
+    res.json({ memorial: await getMemorial(row.id) });
+  })
+);
 
-app.post("/api/manage/:id/remove", (req, res) => {
-  const row = requireOwner(req, res);
+app.post("/api/manage/:id/remove", async (req, res) => {
+  const row = await requireOwner(req, res);
   if (!row) return;
-  db.prepare(`UPDATE memorials SET removed_at = ? WHERE id = ?`).run(nowIso(), row.id);
+  await run(`UPDATE memorials SET removed_at = ? WHERE id = ?`, [nowIso(), row.id]);
   res.json({ ok: true });
 });
 
-app.post("/api/manage/:id/restore", (req, res) => {
-  const row = requireOwner(req, res);
+app.post("/api/manage/:id/restore", async (req, res) => {
+  const row = await requireOwner(req, res);
   if (!row) return;
-  db.prepare(`UPDATE memorials SET removed_at = NULL WHERE id = ?`).run(row.id);
-  res.json({ memorial: getMemorial(row.id) });
+  await run(`UPDATE memorials SET removed_at = NULL WHERE id = ?`, [row.id]);
+  res.json({ memorial: await getMemorial(row.id) });
 });
 
-app.post("/api/unsubscribe/:id", (req, res) => {
-  const row = requireOwner(req, res);
+app.post("/api/unsubscribe/:id", async (req, res) => {
+  const row = await requireOwner(req, res);
   if (!row) return;
-  db.prepare(`UPDATE memorials SET email_updates = 0 WHERE id = ?`).run(row.id);
+  await run(`UPDATE memorials SET email_updates = 0 WHERE id = ?`, [row.id]);
   res.json({ ok: true });
 });
 
-app.post("/api/memorials/:id/tributes", (req, res) => {
-  const memorial = getMemorial(req.params.id);
+app.post("/api/memorials/:id/tributes", async (req, res) => {
+  const memorial = await getMemorial(req.params.id);
   if (!memorial) {
     res.status(404).json({ error: "That memorial could not be found." });
     return;
@@ -434,14 +451,17 @@ app.post("/api/memorials/:id/tributes", (req, res) => {
     res.status(400).json({ error: "Please choose a lantern, carrot, apple, or wildflowers." });
     return;
   }
-  db.prepare(
-    `INSERT INTO tributes (id, memorial_id, kind, created_at) VALUES (?, ?, ?, ?)`
-  ).run(id("trib"), memorial.id, kind, nowIso());
-  res.status(201).json({ memorial: getMemorial(memorial.id) });
+  await run(`INSERT INTO tributes (id, memorial_id, kind, created_at) VALUES (?, ?, ?, ?)`, [
+    id("trib"),
+    memorial.id,
+    kind,
+    nowIso(),
+  ]);
+  res.status(201).json({ memorial: await getMemorial(memorial.id) });
 });
 
-app.post("/api/memorials/:id/guestbook", (req, res) => {
-  const memorial = getMemorial(req.params.id);
+app.post("/api/memorials/:id/guestbook", async (req, res) => {
+  const memorial = await getMemorial(req.params.id);
   if (!memorial) {
     res.status(404).json({ error: "That memorial could not be found." });
     return;
@@ -452,13 +472,14 @@ app.post("/api/memorials/:id/guestbook", (req, res) => {
     res.status(400).json({ error: "Please write a few words for the guestbook." });
     return;
   }
-  db.prepare(
-    `INSERT INTO guestbook (id, memorial_id, display_name, message, created_at) VALUES (?, ?, ?, ?, ?)`
-  ).run(id("note"), memorial.id, displayName, message, nowIso());
-  res.status(201).json({ memorial: getMemorial(memorial.id) });
+  await run(
+    `INSERT INTO guestbook (id, memorial_id, display_name, message, created_at) VALUES (?, ?, ?, ?, ?)`,
+    [id("note"), memorial.id, displayName, message, nowIso()]
+  );
+  res.status(201).json({ memorial: await getMemorial(memorial.id) });
 });
 
-app.post("/api/reports", (req, res) => {
+app.post("/api/reports", async (req, res) => {
   const targetType = req.body.targetType === "guestbook" ? "guestbook" : "memorial";
   const targetId = clean(req.body.targetId, 80);
   const reason = clean(req.body.reason, 80);
@@ -468,22 +489,23 @@ app.post("/api/reports", (req, res) => {
     return;
   }
   if (targetType === "memorial") {
-    const memorial = db.prepare(`SELECT id FROM memorials WHERE id = ?`).get(targetId);
+    const memorial = await get(`SELECT id FROM memorials WHERE id = ?`, [targetId]);
     if (!memorial) {
       res.status(404).json({ error: "That memorial could not be found." });
       return;
     }
   } else {
-    const note = db.prepare(`SELECT id FROM guestbook WHERE id = ?`).get(targetId);
+    const note = await get(`SELECT id FROM guestbook WHERE id = ?`, [targetId]);
     if (!note) {
       res.status(404).json({ error: "That guestbook note could not be found." });
       return;
     }
   }
-  db.prepare(
+  await run(
     `INSERT INTO reports (id, target_type, target_id, reason, details, created_at)
-     VALUES (?, ?, ?, ?, ?, ?)`
-  ).run(id("report"), targetType, targetId, reason, details, nowIso());
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    [id("report"), targetType, targetId, reason, details, nowIso()]
+  );
   res.status(201).json({ ok: true });
 });
 
@@ -507,6 +529,24 @@ app.use((err, _req, res, _next) => {
   res.status(500).json({ error: "Something went quiet for a moment. Please try again." });
 });
 
-app.listen(port, "0.0.0.0", () => {
-  console.log(`Green Pastures Memorial is listening on http://127.0.0.1:${port}`);
+async function start() {
+  await initStore();
+  await initSchema();
+  await seedIfEmpty();
+  await seedGiftsIfEmpty();
+  const expired = await purgeExpiredRemovals();
+  for (const row of expired) {
+    for (const photoPath of row.photoPaths || []) {
+      await deleteAsset(photoPath);
+    }
+  }
+  app.listen(port, "0.0.0.0", () => {
+    console.log(`Green Pastures Memorial is listening on http://127.0.0.1:${port}`);
+    console.log(`Memorial storage: ${storageMode()}`);
+  });
+}
+
+start().catch((error) => {
+  console.error(error);
+  process.exit(1);
 });
