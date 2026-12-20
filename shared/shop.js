@@ -4,6 +4,7 @@ export const SHOP_CATEGORIES = [
   { id: "ribbons", label: "Ribbons" },
   { id: "treats", label: "Treats" },
   { id: "halters", label: "Halters" },
+  { id: "frames", label: "Portrait Frames" },
 ];
 
 export const SHOP_ITEMS = [
@@ -156,6 +157,58 @@ export const SHOP_ITEMS = [
   },
 ];
 
+// Portrait frame upgrades. Every memorial starts with the free matte black iron frame.
+export const DEFAULT_FRAME_STYLE = "black-iron";
+
+export const FRAME_ITEMS = [
+  {
+    id: "frame-gold",
+    category: "frames",
+    name: "Brushed Gold Frame",
+    priceCents: 399,
+    frameStyle: "gold",
+    blurb: "A warm brushed-gold frame with softly polished corners, for a portrait that catches the lantern light.",
+  },
+  {
+    id: "frame-silver",
+    category: "frames",
+    name: "Sterling Silver Frame",
+    priceCents: 399,
+    frameStyle: "silver",
+    blurb: "A crisp sterling-silver frame with a clean, quiet shine.",
+  },
+  {
+    id: "frame-color",
+    category: "frames",
+    name: "Custom Color Frame",
+    priceCents: 299,
+    frameStyle: "custom",
+    customColor: true,
+    blurb: "A painted frame in the barn color you love. Pick a swatch or choose your own shade.",
+  },
+];
+
+export const FRAME_SWATCHES = [
+  { name: "Hunter Green", color: "#355e3b" },
+  { name: "Navy Blue", color: "#1f2f57" },
+  { name: "Barn Red", color: "#8e2b25" },
+  { name: "Dusty Rose", color: "#c98a92" },
+  { name: "Sky Blue", color: "#8fb8dc" },
+  { name: "Lavender", color: "#a896c8" },
+  { name: "Turquoise", color: "#3aa6a0" },
+  { name: "Warm Cream", color: "#efe2c4" },
+];
+
+export const FRAME_STYLES = ["black-iron", "gold", "silver", "custom"];
+
+export function frameItem(itemId) {
+  return FRAME_ITEMS.find((item) => item.id === itemId) || null;
+}
+
+export function isValidFrameColor(value) {
+  return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value);
+}
+
 export const HANGING_ITEM_IDS = [
   "leather-halter",
   "rope-halter",
@@ -191,7 +244,7 @@ export const PHOTO_PACKS = [
 export const MAX_EXTRA_PHOTOS = 6;
 
 export function shopItem(itemId) {
-  return SHOP_ITEMS.find((item) => item.id === itemId) || null;
+  return SHOP_ITEMS.find((item) => item.id === itemId) || frameItem(itemId);
 }
 
 export function photoPack(packId) {

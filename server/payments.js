@@ -1,7 +1,7 @@
 import Stripe from "stripe";
 import { get, run } from "./sql.js";
-import { getMemorial, id, nowIso } from "./db.js";
-import { MAX_EXTRA_PHOTOS, photoPack, shopItem } from "../shared/shop.js";
+import { applyFrameUpgrade, getMemorial, id, nowIso } from "./db.js";
+import { MAX_EXTRA_PHOTOS, frameItem, isValidFrameColor, photoPack, shopItem } from "../shared/shop.js";
 
 const stripeSecret = process.env.STRIPE_SECRET_KEY || "";
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET || "";
@@ -59,6 +59,8 @@ export async function fulfillPaidOrder(order) {
           [`gift_${order.id}`, order.memorial_id, item.id, order.gifter_name || "A friend", order.price_cents, nowIso()]
         );
       }
+      const frame = frameItem(item.id);
+      if (frame) await applyFrameUpgrade(order.memorial_id, frame.frameStyle, order.frame_color || null);
     } else if (order.kind === "photo_pack") {
       const memorial = await getMemorial(order.memorial_id);
       const pack = photoPack(order.item_id);
@@ -123,7 +125,7 @@ export async function fulfillSession(sessionId) {
   };
 }
 
-export async function createCheckoutSession(req, { memorial, kind, itemId, gifterName }) {
+export async function createCheckoutSession(req, { memorial, kind, itemId, gifterName, frameColor = null }) {
   if (!stripe) throw new Error("Stripe is not connected.");
   const catalogItem = kind === "gift" ? shopItem(itemId) : photoPack(itemId);
   if (!catalogItem) throw new Error(kind === "gift" ? "Please choose an item from the shop." : "Please choose a photo pack.");
@@ -164,13 +166,14 @@ export async function createCheckoutSession(req, { memorial, kind, itemId, gifte
       memorialId: memorial.id,
       kind,
       itemId: catalogItem.id,
+      ...(frameColor ? { frameColor } : {}),
     },
   });
 
   await run(
     `INSERT INTO checkout_orders (
-      id, stripe_session_id, kind, memorial_id, item_id, gifter_name, price_cents, status, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      id, stripe_session_id, kind, memorial_id, item_id, gifter_name, price_cents, status, created_at, frame_color
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       orderId,
       session.id,
@@ -181,6 +184,7 @@ export async function createCheckoutSession(req, { memorial, kind, itemId, gifte
       catalogItem.priceCents,
       "pending",
       nowIso(),
+      frameColor && isValidFrameColor(frameColor) ? frameColor : null,
     ]
   );
 

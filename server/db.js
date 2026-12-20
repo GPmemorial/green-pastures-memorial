@@ -1,3 +1,4 @@
+import { FRAME_STYLES, isValidFrameColor } from "../shared/shop.js";
 import { all, exec, get, run } from "./sql.js";
 
 export const BARN_SLOTS = 16;
@@ -119,6 +120,10 @@ export async function initSchema() {
   await ensureColumn("memorials", "extra_photo_limit", "extra_photo_limit INTEGER NOT NULL DEFAULT 0");
   // Optional note the owner writes for each extra memory photo.
   await ensureColumn("memorial_photos", "caption", "caption TEXT NOT NULL DEFAULT ''");
+  // Portrait frame upgrade: black-iron (free default), gold, silver, or custom + hex color.
+  await ensureColumn("memorials", "frame_style", "frame_style TEXT NOT NULL DEFAULT 'black-iron'");
+  await ensureColumn("memorials", "frame_color", "frame_color TEXT");
+  await ensureColumn("checkout_orders", "frame_color", "frame_color TEXT");
 }
 
 async function ensureColumn(table, column, ddl) {
@@ -189,6 +194,8 @@ export async function serializeMemorial(row, { detail = false } = {}) {
     slotIndex: Number(row.slot_index),
     doorStyle: row.door_style,
     goldenGlow: Boolean(Number(row.golden_glow)),
+    frameStyle: FRAME_STYLES.includes(row.frame_style) ? row.frame_style : "black-iron",
+    frameColor: row.frame_style === "custom" && isValidFrameColor(row.frame_color) ? row.frame_color.toLowerCase() : null,
     createdAt: row.created_at,
     tributes: await tributeCounts(row.id),
     gifts: await giftsFor(row.id),
@@ -269,3 +276,11 @@ export async function giftCount() {
 }
 
 export { get, run };
+
+// Apply a purchased portrait frame upgrade to a memorial.
+export async function applyFrameUpgrade(memorialId, frameStyle, frameColor = null) {
+  if (!["gold", "silver", "custom"].includes(frameStyle)) return;
+  const color = frameStyle === "custom" && isValidFrameColor(frameColor) ? frameColor.toLowerCase() : null;
+  if (frameStyle === "custom" && !color) return;
+  await run(`UPDATE memorials SET frame_style = ?, frame_color = ? WHERE id = ?`, [frameStyle, color, memorialId]);
+}

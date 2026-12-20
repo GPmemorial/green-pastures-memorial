@@ -12,6 +12,7 @@ import {
   tokenMatches,
   purgeExpiredRemovals,
   serializeMemorial,
+  applyFrameUpgrade,
   nextSlot,
   initSchema,
   DOOR_STYLES,
@@ -38,6 +39,10 @@ import {
   SHOP_ITEMS,
   PHOTO_PACKS,
   MAX_EXTRA_PHOTOS,
+  frameItem,
+  FRAME_ITEMS,
+  FRAME_SWATCHES,
+  isValidFrameColor,
 } from "../shared/shop.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -194,6 +199,8 @@ app.get("/api/shop", (_req, res) => {
     payments: paymentsMode(),
     categories: SHOP_CATEGORIES,
     items: SHOP_ITEMS,
+    frames: FRAME_ITEMS,
+    frameSwatches: FRAME_SWATCHES,
     photoPacks: PHOTO_PACKS,
   });
 });
@@ -294,12 +301,22 @@ app.post("/api/memorials/:id/gifts", async (req, res) => {
     res.status(400).json({ error: "Please choose an item from the shop." });
     return;
   }
+  const frame = frameItem(item.id);
+  let frameColor = null;
+  if (frame?.customColor) {
+    frameColor = String(req.body.frameColor ?? "").trim().toLowerCase();
+    if (!isValidFrameColor(frameColor)) {
+      res.status(400).json({ error: "Please pick a frame color first." });
+      return;
+    }
+  }
   if (stripeEnabled()) {
     const session = await createCheckoutSession(req, {
       memorial,
       kind: "gift",
       itemId: item.id,
       gifterName,
+      frameColor,
     });
     res.status(201).json({ preview: false, checkoutUrl: session.url });
     return;
@@ -309,6 +326,7 @@ app.post("/api/memorials/:id/gifts", async (req, res) => {
      VALUES (?, ?, ?, ?, ?, ?)`,
     [id("gift"), memorial.id, item.id, gifterName, item.priceCents, nowIso()]
   );
+  if (frame) await applyFrameUpgrade(memorial.id, frame.frameStyle, frameColor);
   res.status(201).json({
     preview: true,
     memorial: await getMemorial(memorial.id),

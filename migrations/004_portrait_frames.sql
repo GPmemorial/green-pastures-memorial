@@ -1,0 +1,3 @@
+ALTER TABLE memorials ADD COLUMN IF NOT EXISTS frame_style TEXT NOT NULL DEFAULT 'black-iron';
+ALTER TABLE memorials ADD COLUMN IF NOT EXISTS frame_color TEXT;
+ALTER TABLE checkout_orders ADD COLUMN IF NOT EXISTS frame_color TEXT;

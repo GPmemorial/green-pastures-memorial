@@ -108,12 +108,12 @@ export async function uploadExtraPhoto(id, file, caption = "") {
   return result.memorial;
 }
 
-export async function purchaseGift(id, itemId, gifterName) {
+export async function purchaseGift(id, itemId, gifterName, frameColor = null) {
   return parse(
     await fetch(`/api/memorials/${id}/gifts`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ itemId, gifterName }),
+      body: JSON.stringify(frameColor ? { itemId, gifterName, frameColor } : { itemId, gifterName }),
     })
   );
 }

@@ -18,7 +18,7 @@ import {
 } from "./api.js";
 import { doorStyleLabel } from "./scene/world.js";
 import { loadImage, portraitDataUrl } from "./portraits.js";
-import { formatPrice, isHangingItem, photoPack, shopItem } from "../shared/shop.js";
+import { FRAME_SWATCHES, formatPrice, frameItem, isHangingItem, photoPack, shopItem } from "../shared/shop.js";
 
 const $ = (id) => document.getElementById(id);
 const EDIT_KEY = "greenpastures.editKeys";
@@ -197,7 +197,7 @@ export function createUI({ world }) {
       .join("");
 
     body.innerHTML = `
-      <img class="panel-photo ${memorial.goldenGlow ? "glow" : ""}" id="panel-photo" alt="" src="${photo}" />
+      <div class="portrait-frame ${frameClass(memorial)}" id="portrait-frame"><img class="panel-photo ${memorial.goldenGlow ? "glow" : ""}" id="panel-photo" alt="" src="${photo}" /></div>
       <div class="memorial-heading">
         <div>
           <h2></h2>
@@ -276,6 +276,10 @@ export function createUI({ world }) {
       editBtn.addEventListener("click", () => openManage(memorial.id, editKeyFor(memorial.id)));
     }
 
+    const frameWrap = body.querySelector("#portrait-frame");
+    if (frameWrap && memorial.frameStyle === "custom" && /^#[0-9a-fA-F]{6}$/.test(memorial.frameColor || "")) {
+      frameWrap.style.setProperty("--frame-color", memorial.frameColor);
+    }
     const strip = body.querySelector("#photo-strip");
     const gallery = [{ url: photo, label: "Main portrait", caption: "" }, ...(memorial.extraPhotos || []).map((item, index) => ({
       url: item.url,
@@ -555,6 +559,101 @@ export function createUI({ world }) {
     renderShop();
   }
 
+  function frameClass(memorial) {
+    const style = memorial?.frameStyle || "black-iron";
+    return ["gold", "silver", "custom"].includes(style) ? `frame-${style}` : "frame-black-iron";
+  }
+
+  // Frame upgrade cards: gold and silver are simple, custom color adds swatches + a color picker.
+  function frameShopCard(item, memorial) {
+    const card = document.createElement("div");
+    card.className = "shop-card frame-shop-card";
+    const head = document.createElement("div");
+    head.className = "frame-shop-head";
+    const preview = document.createElement("span");
+    preview.className = `frame-preview frame-${item.frameStyle}`;
+    preview.setAttribute("aria-hidden", "true");
+    const text = document.createElement("div");
+    text.innerHTML = "<strong></strong><span></span><em></em>";
+    text.querySelector("strong").textContent = item.name;
+    text.querySelector("span").textContent = item.blurb;
+    text.querySelector("em").textContent = formatPrice(item.priceCents);
+    head.append(preview, text);
+    card.append(head);
+
+    let chosen = FRAME_SWATCHES[0].color;
+    if (item.customColor) {
+      const row = document.createElement("div");
+      row.className = "frame-swatches";
+      row.setAttribute("role", "radiogroup");
+      row.setAttribute("aria-label", "Frame color");
+      const pickerLabel = document.createElement("label");
+      pickerLabel.className = "frame-custom-pick";
+      const picker = document.createElement("input");
+      picker.type = "color";
+      picker.value = chosen;
+      picker.setAttribute("aria-label", "Choose your own frame color");
+      const pickerText = document.createElement("span");
+      pickerText.textContent = "Pick your own";
+      pickerLabel.append(picker, pickerText);
+      const buttons = [];
+      const select = (color, source) => {
+        chosen = color.toLowerCase();
+        preview.style.setProperty("--frame-color", chosen);
+        buttons.forEach((b) => b.setAttribute("aria-checked", String(source === b)));
+        pickerLabel.classList.toggle("active", source === picker);
+      };
+      FRAME_SWATCHES.forEach((swatch) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "frame-swatch";
+        b.style.background = swatch.color;
+        b.title = swatch.name;
+        b.setAttribute("role", "radio");
+        b.setAttribute("aria-label", swatch.name);
+        b.setAttribute("aria-checked", "false");
+        b.addEventListener("click", () => select(swatch.color, b));
+        buttons.push(b);
+        row.append(b);
+      });
+      picker.addEventListener("input", () => select(picker.value, picker));
+      row.append(pickerLabel);
+      card.append(row);
+      select(chosen, buttons[0]);
+    }
+
+    const buy = document.createElement("button");
+    buy.type = "button";
+    buy.className = "solid-btn wide frame-buy";
+    const refreshBuy = () => {
+      const same = memorial?.frameStyle === item.frameStyle &&
+        (!item.customColor || (memorial.frameColor || "").toLowerCase() === chosen);
+      buy.textContent = same ? "Current frame" : `Choose ${item.name} · ${formatPrice(item.priceCents)}`;
+      buy.disabled = same;
+    };
+    if (item.customColor) {
+      card.querySelectorAll(".frame-swatch, .frame-custom-pick input").forEach((el) =>
+        el.addEventListener(el.tagName === "INPUT" ? "input" : "click", refreshBuy)
+      );
+    }
+    refreshBuy();
+    buy.addEventListener("click", () => {
+      state.checkoutItem = item;
+      state.checkoutFrameColor = item.customColor ? chosen : null;
+      $("shop-grid").hidden = true;
+      $("shop-tabs").hidden = true;
+      $("shop-checkout").hidden = false;
+      $("checkout-item").textContent = item.customColor ? `${item.name} (${chosen})` : item.name;
+      $("checkout-price").textContent = `${formatPrice(item.priceCents)} · one-time frame upgrade`;
+      $("shop-checkout").querySelector("button[type=submit]").textContent = state.shop?.preview === false
+        ? "Pay with Stripe"
+        : "Upgrade this frame";
+      $("shop-error").hidden = true;
+    });
+    card.append(buy);
+    return card;
+  }
+
   function renderShop() {
     const tabs = $("shop-tabs");
     tabs.innerHTML = "";
@@ -571,6 +670,16 @@ export function createUI({ world }) {
     });
     const grid = $("shop-grid");
     grid.innerHTML = "";
+    if (state.shopCategory === "frames") {
+      const note = document.createElement("p");
+      note.className = "note-copy frame-shop-note";
+      const style = state.current?.frameStyle || "black-iron";
+      const label = { "black-iron": "the free matte black iron frame", gold: "the Brushed Gold Frame", silver: "the Sterling Silver Frame", custom: "a Custom Color Frame" }[style];
+      note.textContent = `Every portrait starts in the free matte black iron frame. ${state.current ? `${state.current.horseName} currently has ${label}.` : ""}`;
+      grid.append(note);
+      (state.shop.frames || []).forEach((item) => grid.append(frameShopCard(item, state.current)));
+      return;
+    }
     state.shop.items
       .filter((item) => item.category === state.shopCategory)
       .forEach((item) => {
@@ -864,7 +973,8 @@ export function createUI({ world }) {
       const checkout = await purchaseGift(
         state.current.id,
         state.checkoutItem.id,
-        event.currentTarget.gifterName.value
+        event.currentTarget.gifterName.value,
+        frameItem(state.checkoutItem.id)?.customColor ? state.checkoutFrameColor : null
       );
       if (checkout.checkoutUrl) {
         window.location.href = checkout.checkoutUrl;
@@ -876,9 +986,11 @@ export function createUI({ world }) {
       await refreshList();
       await renderMemorial(updated);
       toast(
-        isHangingItem(state.checkoutItem.id)
-          ? "Your gift is now hanging beside their portrait."
-          : "Your gift is now beside their place."
+        frameItem(state.checkoutItem.id)
+          ? "Their portrait frame has been upgraded."
+          : isHangingItem(state.checkoutItem.id)
+            ? "Your gift is now hanging beside their portrait."
+            : "Your gift is now beside their place."
       );
     } catch (err) {
       $("shop-error").hidden = false;

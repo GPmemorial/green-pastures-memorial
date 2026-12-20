@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { drawPortrait, loadImage } from "../portraits.js";
-import { isHangingItem } from "../../shared/shop.js";
+import { isHangingItem, frameItem } from "../../shared/shop.js";
 import {
   dirtTexture,
   grassTexture,
@@ -113,6 +113,77 @@ function hillMesh(grass) {
   const mesh = new THREE.Mesh(geo, makeStandard(grass, { roughness: 0.95 }));
   mesh.receiveShadow = true;
   return mesh;
+}
+
+// Portrait frames. Every memorial starts with a free matte black iron frame that
+// matches the barn's dark iron stall hardware; shop upgrades change the finish.
+const FRAME_FINISHES = {
+  "black-iron": { color: "#1c1c1f", roughness: 0.62, metalness: 0.55, accent: "#34343a", accentRough: 0.42 },
+  // No environment map in the scene, so metals lean on colour + soft self-light to read as gold/silver.
+  gold: { color: "#d8ad4e", roughness: 0.36, metalness: 0.45, accent: "#f3dc96", accentRough: 0.26, glow: "#6b4c12" },
+  silver: { color: "#dfe3e8", roughness: 0.3, metalness: 0.45, accent: "#ffffff", accentRough: 0.2, glow: "#6d737b" },
+};
+
+function frameFinish(memorial) {
+  const style = memorial?.frameStyle || "black-iron";
+  if (style === "custom" && /^#[0-9a-fA-F]{6}$/.test(memorial.frameColor || "")) {
+    const base = new THREE.Color(memorial.frameColor);
+    const accent = base.clone().offsetHSL(0, 0, 0.12);
+    return { color: base, roughness: 0.42, metalness: 0.12, accent, accentRough: 0.32, accentMetal: 0.18 };
+  }
+  const f = FRAME_FINISHES[style] || FRAME_FINISHES["black-iron"];
+  return {
+    color: new THREE.Color(f.color),
+    roughness: f.roughness,
+    metalness: f.metalness,
+    accent: new THREE.Color(f.accent),
+    accentRough: f.accentRough,
+    accentMetal: 0.85,
+    glow: f.glow,
+  };
+}
+
+// A bevelled frame: outer moulding, a raised inner lip, and neat corner accents.
+function portraitFrame(memorial, w, h, border, depth = 0.05) {
+  const finish = frameFinish(memorial);
+  const group = new THREE.Group();
+  const glow = finish.glow ? new THREE.Color(finish.glow) : new THREE.Color(0x000000);
+  const mat = new THREE.MeshStandardMaterial({
+    color: finish.color,
+    roughness: finish.roughness,
+    metalness: finish.metalness,
+    emissive: glow,
+    emissiveIntensity: finish.glow ? 0.35 : 0,
+  });
+  const accentMat = new THREE.MeshStandardMaterial({
+    color: finish.accent,
+    roughness: finish.accentRough,
+    metalness: finish.accentMetal,
+    emissive: glow,
+    emissiveIntensity: finish.glow ? 0.3 : 0,
+  });
+  const outer = new THREE.Mesh(new THREE.BoxGeometry(w, h, depth), mat);
+  outer.castShadow = true;
+  group.add(outer);
+  // bevel: a slightly smaller raised rim, and a recessed inner lip around the photo
+  const rim = new THREE.Mesh(new THREE.BoxGeometry(w - border * 0.5, h - border * 0.5, depth * 0.5), mat);
+  rim.position.z = depth * 0.7;
+  group.add(rim);
+  const lipW = w - border * 1.5;
+  const lipH = h - border * 1.5;
+  const lip = new THREE.Mesh(new THREE.BoxGeometry(lipW, lipH, depth * 0.3), accentMat);
+  lip.position.z = depth * 0.8;
+  group.add(lip);
+  const corner = Math.min(border * 0.62, 0.07);
+  for (const sx of [-1, 1]) {
+    for (const sy of [-1, 1]) {
+      const stud = new THREE.Mesh(new THREE.BoxGeometry(corner, corner, depth * 0.45), accentMat);
+      stud.position.set(sx * (w / 2 - border * 0.5), sy * (h / 2 - border * 0.5), depth * 0.95);
+      stud.rotation.z = Math.PI / 4;
+      group.add(stud);
+    }
+  }
+  return group;
 }
 
 function railFence(from, to, woodMat) {
@@ -980,7 +1051,8 @@ export function createWorld(canvas, hooks = {}) {
   }
 
   function addShopAccents(parent, memorial) {
-    const gifts = [...(memorial.gifts || [])].sort((a, b) =>
+    // Frame upgrades change the portrait frame itself; they are not placed as stall accents.
+    const gifts = [...(memorial.gifts || [])].filter((gift) => !frameItem(gift.itemId)).sort((a, b) =>
       String(a.createdAt || "").localeCompare(String(b.createdAt || ""))
     );
     const hanging = gifts.filter((gift) => isHangingItem(gift.itemId));
@@ -1120,25 +1192,15 @@ export function createWorld(canvas, hooks = {}) {
     }
 
     if (memorial) {
-      const frameColor = memorial.goldenGlow ? 0xd4b06a : 0xc6a15a;
-      const pictureFrame = new THREE.Mesh(
-        new THREE.BoxGeometry(0.78, 0.94, 0.04),
-        new THREE.MeshStandardMaterial({
-          color: frameColor,
-          roughness: 0.38,
-          metalness: 0.55,
-          emissive: memorial.goldenGlow ? 0x8a6420 : 0x000000,
-          emissiveIntensity: memorial.goldenGlow ? 0.25 : 0,
-        })
-      );
-      pictureFrame.position.set(0, 1.86, 0.09);
+      const pictureFrame = portraitFrame(memorial, 0.8, 0.96, 0.06, 0.045);
+      pictureFrame.position.set(0, 1.86, 0.085);
       group.add(pictureFrame);
 
       const photo = new THREE.Mesh(
         new THREE.PlaneGeometry(0.68, 0.84),
         new THREE.MeshBasicMaterial({ color: 0xe8d7bf, toneMapped: false })
       );
-      photo.position.set(0, 1.86, 0.12);
+      photo.position.set(0, 1.86, 0.15);
       group.add(photo);
       textureFor(memorial).then((texture) => {
         photo.material.map = texture;
@@ -1213,14 +1275,7 @@ export function createWorld(canvas, hooks = {}) {
     group.add(post);
 
     if (occupied) {
-      const plaque = new THREE.Mesh(
-        new THREE.BoxGeometry(1.05, 1.48, 0.07),
-        new THREE.MeshStandardMaterial({
-          color: memorial.goldenGlow ? 0xd4b06a : 0x5a3b24,
-          roughness: 0.5,
-          metalness: memorial.goldenGlow ? 0.3 : 0.05,
-        })
-      );
+      const plaque = portraitFrame(memorial, 1.05, 1.48, 0.1, 0.07);
       plaque.position.set(0, 1.42, 0.14);
       group.add(plaque);
 
@@ -1228,7 +1283,7 @@ export function createWorld(canvas, hooks = {}) {
         new THREE.PlaneGeometry(0.82, 1.02),
         new THREE.MeshBasicMaterial({ color: 0xe8d7bf, toneMapped: false })
       );
-      photo.position.set(0, 1.52, 0.19);
+      photo.position.set(0, 1.52, 0.235);
       group.add(photo);
       textureFor(memorial).then((texture) => {
         photo.material.map = texture;
