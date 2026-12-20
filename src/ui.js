@@ -173,8 +173,9 @@ export function createUI({ world }) {
     $("add-modal").hidden = true;
     $("memorial-panel").hidden = false;
     if (walk) world.focusMemorial(id);
-    history.replaceState(null, "", `#/horse/${id}`);
+    history.replaceState(null, "", '#/horse/' + id);
     await renderMemorial(memorial);
+    scheduleKeepsakePrompt(memorial);
   }
 
   async function renderMemorial(memorial) {
@@ -535,6 +536,7 @@ export function createUI({ world }) {
   }
 
   async function openPhotoModal(memorial) {
+    cancelKeepsakePrompt(true);
     state.current = memorial;
     state.checkoutPack = null;
     state.photoPackBrowse = false;
@@ -839,7 +841,91 @@ export function createUI({ world }) {
     box.append(back);
   }
 
+
+  // Gentle keepsake invitation after 10 seconds of reading a horse's memorial.
+  const PROMPT_DELAY_MS = 10000;
+  const promptState = { timer: null, horseId: null, done: false };
+
+  function clearPromptTimer() {
+    if (promptState.timer) clearTimeout(promptState.timer);
+    promptState.timer = null;
+  }
+
+  function hideKeepsakePrompt() {
+    const modal = $('keepsake-prompt');
+    if (modal) modal.hidden = true;
+  }
+
+  // Stop the pending popup; optionally don't show it again during this memorial visit.
+  function cancelKeepsakePrompt(markDone = false) {
+    clearPromptTimer();
+    if (markDone) promptState.done = true;
+    hideKeepsakePrompt();
+  }
+
+  function endKeepsakeVisit() {
+    clearPromptTimer();
+    hideKeepsakePrompt();
+    promptState.horseId = null;
+    promptState.done = false;
+  }
+
+  function otherModalOpen() {
+    return [...document.querySelectorAll(".modal")].some((m) => !m.hidden && m.id !== "keepsake-prompt");
+  }
+
+  function scheduleKeepsakePrompt(memorial) {
+    clearPromptTimer();
+    hideKeepsakePrompt();
+    if (promptState.horseId !== memorial.id) {
+      promptState.horseId = memorial.id;
+      promptState.done = false;
+    }
+    if (promptState.done) return;
+    const attempt = () => {
+      promptState.timer = null;
+      if (promptState.done || promptState.horseId !== memorial.id) return;
+      if ($('memorial-panel').hidden || state.current?.id !== memorial.id) return;
+      if (otherModalOpen()) {
+        // Something else is open; check again shortly while the memorial is still being read.
+        promptState.timer = setTimeout(attempt, 1500);
+        return;
+      }
+      showKeepsakePrompt(state.current || memorial);
+    };
+    promptState.timer = setTimeout(attempt, PROMPT_DELAY_MS);
+  }
+
+  function showKeepsakePrompt(memorial) {
+    const modal = $('keepsake-prompt');
+    if (!modal || !memorial) return;
+    promptState.done = true; // only once per memorial visit
+    modal.querySelector("#keepsake-title").textContent = 'Remember ' + memorial.horseName;
+    modal.querySelector("#keepsake-copy").textContent = 'Would you like to leave a keepsake for ' + memorial.horseName + '?';
+    modal.querySelector("#keepsake-note").textContent = 'Leave a Memorial Note · ' + formatPrice(MEMORIAL_NOTE.priceCents);
+    modal.querySelector("#keepsake-gift").textContent = "Leave a Gift / Item";
+    modal.hidden = false;
+  }
+
+  function bindKeepsakePrompt() {
+    const modal = $('keepsake-prompt');
+    if (!modal) return;
+    const dismiss = () => { promptState.done = true; hideKeepsakePrompt(); };
+    modal.querySelector("#keepsake-later").addEventListener("click", dismiss);
+    modal.querySelector("#keepsake-close").addEventListener("click", dismiss);
+    modal.addEventListener("click", (event) => { if (event.target === modal) dismiss(); });
+    modal.querySelector("#keepsake-note").addEventListener("click", () => {
+      hideKeepsakePrompt();
+      if (state.current) openMemorialNoteCheckout(state.current);
+    });
+    modal.querySelector("#keepsake-gift").addEventListener("click", () => {
+      hideKeepsakePrompt();
+      if (state.current) openShop(state.current);
+    });
+  }
+
   async function openShop(memorial) {
+    cancelKeepsakePrompt(true);
     state.current = memorial;
     await syncPaymentCopy();
     state.checkoutItem = null;
@@ -854,8 +940,9 @@ export function createUI({ world }) {
 
   // Open the shop straight into the $1.99 Memorial Note checkout (name + tribute text).
   async function openMemorialNoteCheckout(memorial) {
+    cancelKeepsakePrompt(true);
     await openShop(memorial);
-    state.shopCategory = "notes";
+    if (state.shopCategory === "notes") state.shopCategory = "western";
     renderShop();
     beginCheckout(MEMORIAL_NOTE);
   }
@@ -1122,6 +1209,7 @@ export function createUI({ world }) {
     $("directory").hidden = false;
     await renderDirectory($("horse-search").value);
   });
+  bindKeepsakePrompt();
   $("btn-add").addEventListener("click", () => openAdd());
   $("horse-search").addEventListener("input", (event) => renderDirectory(event.target.value));
 
@@ -1131,6 +1219,7 @@ export function createUI({ world }) {
       if (which === "directory") $("directory").hidden = true;
       if (which === "memorial") {
         $("memorial-panel").hidden = true;
+        endKeepsakeVisit();
         history.replaceState(null, "", location.pathname);
       }
       if (which === "add") $("add-modal").hidden = true;

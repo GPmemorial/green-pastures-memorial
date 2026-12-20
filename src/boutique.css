@@ -272,3 +272,103 @@ button.boutique-card:focus-visible {
 
 /* A single Memorial Note card sits nicely centered */
 .boutique-shop .shop-grid > .memorial-note-shop-card { grid-column: 1 / -1; width: min(340px, 100%); justify-self: center; }
+
+/* ---------- Gentle keepsake invitation after reading a memorial ---------- */
+.keepsake-prompt {
+  place-items: center;
+  z-index: 34;
+  padding: 16px;
+  background: rgba(28, 18, 10, 0.48);
+  backdrop-filter: blur(2px);
+}
+.keepsake-card {
+  position: relative;
+  width: min(420px, 100%);
+  padding: 30px 26px 22px;
+  border-radius: 20px;
+  text-align: center;
+  background:
+    radial-gradient(120% 70% at 50% 0%, #fffdf8, rgba(255, 253, 248, 0) 70%),
+    linear-gradient(180deg, #fbf6ea 0%, #f3e8d2 100%);
+  border: 1px solid rgba(184, 146, 74, 0.7);
+  box-shadow: 0 30px 70px rgba(24, 14, 6, 0.5), inset 0 0 0 4px rgba(255, 253, 248, 0.9), inset 0 0 0 5px rgba(184, 146, 74, 0.38);
+  animation: keepsake-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes keepsake-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+.keepsake-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+.keepsake-ornament {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0 0 8px;
+  color: #b08a3e;
+}
+.keepsake-ornament span {
+  display: block;
+  width: 56px;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(184, 146, 74, 0), rgba(184, 146, 74, 0.9));
+}
+.keepsake-ornament span:last-child { background: linear-gradient(90deg, rgba(184, 146, 74, 0.9), rgba(184, 146, 74, 0)); }
+.keepsake-ornament i { font-style: normal; font-size: 18px; }
+.keepsake-card h2 {
+  margin: 0 0 6px;
+  font-family: Fraunces, Georgia, serif;
+  font-weight: 500;
+  font-size: 27px;
+  color: #3b2718;
+  letter-spacing: 0.01em;
+}
+.keepsake-copy {
+  margin: 0 0 20px;
+  font-family: Fraunces, Georgia, serif;
+  font-style: italic;
+  font-size: 16px;
+  color: #6b5540;
+  line-height: 1.45;
+}
+.keepsake-primary,
+.keepsake-secondary {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin: 0 0 10px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+.keepsake-primary {
+  border: 1px solid rgba(201, 162, 78, 0.8);
+  background: linear-gradient(180deg, #4a3122, #33210f);
+  color: #f3e2b8;
+  box-shadow: 0 6px 16px rgba(51, 33, 15, 0.28), inset 0 0 0 1px rgba(212, 175, 95, 0.3);
+}
+.keepsake-secondary {
+  border: 1px solid #c9a24e;
+  background: linear-gradient(180deg, #fffdf8, #f7ecd4);
+  color: #4a3122;
+  box-shadow: inset 0 0 0 3px #fffdf8, inset 0 0 0 4px rgba(201, 162, 78, 0.4);
+}
+.keepsake-later {
+  margin-top: 4px;
+  border: 0;
+  background: none;
+  color: #7a6248;
+  font: inherit;
+  font-size: 13.5px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}

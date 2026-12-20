@@ -7,7 +7,6 @@ export const SHOP_CATEGORIES = [
   { id: "frames", label: "Portrait Frames" },
   { id: "media", label: "Extra Photos & Videos" },
   { id: "plushies", label: "Plush Horses" },
-  { id: "notes", label: "Memorial Notes" },
 ];
 
 // $1.99 Memorial Note: a signed tribute note kept in the horse's Memorial Notes keepsake section.
