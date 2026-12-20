@@ -1602,6 +1602,10 @@ export function createUI({ world }) {
   }
 
   $("welcome-enter").addEventListener("click", () => dismissWelcome());
+  $("welcome-place").addEventListener("click", () => {
+    dismissWelcome();
+    openAdd();
+  });
   $("welcome-modal").addEventListener("click", (event) => {
     if (event.target === $("welcome-modal")) dismissWelcome();
   });
