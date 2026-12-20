@@ -77,10 +77,11 @@ export async function get(sql, params = []) {
 
 export async function run(sql, params = []) {
   if (pool) {
-    await pool.query(toPostgres(sql), params);
-    return;
+    const result = await pool.query(toPostgres(sql), params);
+    return { changes: result.rowCount || 0 };
   }
-  sqlite.prepare(sql).run(...params);
+  const result = sqlite.prepare(sql).run(...params);
+  return { changes: result.changes || 0 };
 }
 
 export async function exec(sql) {

@@ -25,6 +25,13 @@ import { seedGiftsIfEmpty, seedIfEmpty } from "./seed.js";
 import { initStore, storageMode } from "./sql.js";
 import { deleteAsset, readAsset, saveAsset } from "./assets.js";
 import {
+  createCheckoutSession,
+  fulfillSession,
+  handleStripeWebhook,
+  paymentsMode,
+  stripeEnabled,
+} from "./payments.js";
+import {
   shopItem,
   photoPack,
   SHOP_CATEGORIES,
@@ -68,6 +75,25 @@ async function requireOwner(req, res) {
 
 const app = express();
 const port = Number(process.env.PORT || 3000);
+app.set("trust proxy", 1);
+
+app.post("/api/stripe/webhook", express.raw({ type: "application/json" }), async (req, res) => {
+  try {
+    await handleStripeWebhook(req);
+    res.json({ received: true });
+  } catch (err) {
+    console.error(err);
+    if (err.status === 503) {
+      res.status(503).json({ error: err.message });
+      return;
+    }
+    if (err.type === "StripeSignatureVerificationError") {
+      res.status(400).json({ error: "The Stripe webhook could not be verified." });
+      return;
+    }
+    res.status(500).json({ error: "The paid checkout could not be completed yet." });
+  }
+});
 
 app.use(express.json({ limit: "200kb" }));
 
@@ -142,7 +168,7 @@ app.get("/uploads/:name", async (req, res) => {
 });
 
 app.get("/api/health", (_req, res) => {
-  res.json({ ok: true, storage: storageMode() });
+  res.json({ ok: true, storage: storageMode(), payments: paymentsMode() });
 });
 
 app.get("/api/memorials", async (_req, res) => {
@@ -160,10 +186,32 @@ app.get("/api/memorials/:id", async (req, res) => {
 
 app.get("/api/shop", (_req, res) => {
   res.json({
-    preview: true,
+    preview: !stripeEnabled(),
+    payments: paymentsMode(),
     categories: SHOP_CATEGORIES,
     items: SHOP_ITEMS,
     photoPacks: PHOTO_PACKS,
+  });
+});
+
+app.get("/api/checkout/session/:id", async (req, res) => {
+  if (!stripeEnabled()) {
+    res.status(503).json({ error: "Stripe is not connected." });
+    return;
+  }
+  const result = await fulfillSession(clean(req.params.id, 120));
+  if (!result.paid) {
+    res.status(402).json({ error: "That payment is not complete yet." });
+    return;
+  }
+  if (result.order?.status !== "fulfilled") {
+    res.status(503).json({ error: "Payment received. The gift is still being added." });
+    return;
+  }
+  res.json({
+    paid: true,
+    kind: result.order.kind,
+    memorial: result.memorial,
   });
 });
 
@@ -184,6 +232,15 @@ app.post("/api/memorials/:id/photo-packs", async (req, res) => {
       : Math.min(MAX_EXTRA_PHOTOS, memorial.extraPhotoLimit + pack.slots);
   if (nextLimit === memorial.extraPhotoLimit) {
     res.status(409).json({ error: "This memorial already has the full memory album." });
+    return;
+  }
+  if (stripeEnabled()) {
+    const session = await createCheckoutSession(req, {
+      memorial,
+      kind: "photo_pack",
+      itemId: pack.id,
+    });
+    res.status(201).json({ preview: false, checkoutUrl: session.url });
     return;
   }
   await run(
@@ -230,6 +287,16 @@ app.post("/api/memorials/:id/gifts", async (req, res) => {
   const gifterName = clean(req.body.gifterName, 40) || "A friend";
   if (!item) {
     res.status(400).json({ error: "Please choose an item from the shop." });
+    return;
+  }
+  if (stripeEnabled()) {
+    const session = await createCheckoutSession(req, {
+      memorial,
+      kind: "gift",
+      itemId: item.id,
+      gifterName,
+    });
+    res.status(201).json({ preview: false, checkoutUrl: session.url });
     return;
   }
   await run(
@@ -526,7 +593,11 @@ if (fs.existsSync(distDir)) {
 
 app.use((err, _req, res, _next) => {
   console.error(err);
-  res.status(500).json({ error: "Something went quiet for a moment. Please try again." });
+  const status = Number(err.status) >= 400 && Number(err.status) < 600 ? Number(err.status) : 500;
+  const safe = status < 500 || status === 503;
+  res.status(status).json({
+    error: safe ? err.message : "Something went quiet for a moment. Please try again.",
+  });
 });
 
 async function start() {
@@ -543,6 +614,7 @@ async function start() {
   app.listen(port, "0.0.0.0", () => {
     console.log(`Green Pastures Memorial is listening on http://127.0.0.1:${port}`);
     console.log(`Memorial storage: ${storageMode()}`);
+    console.log(`Payments: ${paymentsMode()}`);
   });
 }
 

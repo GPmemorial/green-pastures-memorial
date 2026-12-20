@@ -45,11 +45,31 @@ async function applyRoute() {
   if (route.type === "privacy" || route.type === "terms") ui.openLegal(route.type);
 }
 
+async function handleCheckoutReturn() {
+  const params = new URLSearchParams(location.search);
+  const checkout = params.get("checkout");
+  const sessionId = params.get("session_id");
+  if (!checkout) return false;
+  const cleanUrl = `${location.pathname}${location.hash || ""}`;
+  history.replaceState({}, "", cleanUrl || "/");
+  if (checkout === "cancel") {
+    ui.restoreCreatedCheckout();
+    ui.toast("Checkout was cancelled. Nothing was charged.");
+    return false;
+  }
+  if (checkout === "success" && sessionId) {
+    await ui.finishCheckout(sessionId);
+    return true;
+  }
+  return false;
+}
+
 async function boot() {
   try {
     await ui.refreshList();
     ui.hideLoader();
-    await applyRoute();
+    const finished = await handleCheckoutReturn();
+    if (!finished) await applyRoute();
   } catch (err) {
     ui.hideLoader();
     ui.toast(err.message || "The barn could not be opened just now.");

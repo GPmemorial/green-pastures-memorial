@@ -91,10 +91,25 @@ export async function initSchema() {
       FOREIGN KEY (memorial_id) REFERENCES memorials(id)
     );
 
+    CREATE TABLE IF NOT EXISTS checkout_orders (
+      id TEXT PRIMARY KEY,
+      stripe_session_id TEXT UNIQUE,
+      kind TEXT NOT NULL,
+      memorial_id TEXT NOT NULL,
+      item_id TEXT NOT NULL,
+      gifter_name TEXT NOT NULL DEFAULT '',
+      price_cents INTEGER NOT NULL,
+      status TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      fulfilled_at TEXT,
+      FOREIGN KEY (memorial_id) REFERENCES memorials(id)
+    );
+
     CREATE INDEX IF NOT EXISTS idx_tributes_memorial ON tributes(memorial_id);
     CREATE INDEX IF NOT EXISTS idx_guestbook_memorial ON guestbook(memorial_id);
     CREATE INDEX IF NOT EXISTS idx_gifts_memorial ON gifts(memorial_id);
     CREATE INDEX IF NOT EXISTS idx_memorial_photos ON memorial_photos(memorial_id);
+    CREATE INDEX IF NOT EXISTS idx_checkout_orders_session ON checkout_orders(stripe_session_id);
   `);
 
   await ensureColumn("memorials", "email", "email TEXT");

@@ -5,6 +5,7 @@ import {
   fetchMemorials,
   fetchShop,
   leaveTribute,
+  confirmCheckout,
   purchaseGift,
   purchasePhotoPack,
   uploadExtraPhoto,
@@ -107,10 +108,26 @@ export function createUI({ world }) {
     $(id).hidden = true;
   }
 
+  async function syncPaymentCopy() {
+    if (!state.shop) state.shop = await fetchShop();
+    const live = state.shop.preview === false;
+    document.querySelectorAll(".preview-banner").forEach((banner) => {
+      banner.hidden = live;
+      banner.textContent = "Preview checkout — no payment is taken until Stripe is connected.";
+    });
+    const addNote = document.querySelector("#add-form .note-copy + fieldset .note-copy");
+    if (addNote) {
+      addNote.textContent = live
+        ? "Choosing a pack opens Stripe checkout after this memorial is created. You can add the extra photos when you return. The main portrait stays free."
+        : "Choosing a pack completes preview checkout when this memorial is created. The main portrait stays free.";
+    }
+  }
+
   async function refreshList() {
     state.memorials = await fetchMemorials();
     world.setMemorials(state.memorials);
     renderDirectory($("horse-search").value);
+    await syncPaymentCopy();
     return state.memorials;
   }
 
@@ -370,6 +387,7 @@ export function createUI({ world }) {
     state.photoPackBrowse = false;
     $("photos-error").hidden = true;
     $("photos-modal").hidden = false;
+    await syncPaymentCopy();
     renderPhotoModal(memorial);
   }
 
@@ -414,7 +432,10 @@ export function createUI({ world }) {
         form.hidden = true;
         checkout.hidden = false;
         $("photo-checkout-item").textContent = pack.name;
-        $("photo-checkout-price").textContent = `${formatPrice(pack.priceCents)} · one-time preview photo pack`;
+        $("photo-checkout-price").textContent = `${formatPrice(pack.priceCents)} · one-time photo pack`;
+        $("photo-checkout").querySelector("button[type=submit]").textContent = state.shop?.preview === false
+          ? "Pay with Stripe"
+          : "Unlock these photos";
         $("photos-error").hidden = true;
       });
       choices.append(card);
@@ -462,7 +483,7 @@ export function createUI({ world }) {
 
   async function openShop(memorial) {
     state.current = memorial;
-    if (!state.shop) state.shop = await fetchShop();
+    await syncPaymentCopy();
     state.checkoutItem = null;
     $("shop-checkout").hidden = true;
     $("shop-grid").hidden = false;
@@ -503,7 +524,10 @@ export function createUI({ world }) {
           $("shop-tabs").hidden = true;
           $("shop-checkout").hidden = false;
           $("checkout-item").textContent = item.name;
-          $("checkout-price").textContent = `${formatPrice(item.priceCents)} · one-time preview gift`;
+          $("checkout-price").textContent = `${formatPrice(item.priceCents)} · one-time gift`;
+          $("shop-checkout").querySelector("button[type=submit]").textContent = state.shop?.preview === false
+            ? "Pay with Stripe"
+            : "Place this gift";
           $("shop-error").hidden = true;
         });
         grid.append(card);
@@ -657,7 +681,19 @@ export function createUI({ world }) {
       let extraError = "";
       if (packId) {
         try {
-          await purchasePhotoPack(result.memorial.id, packId);
+          const checkout = await purchasePhotoPack(result.memorial.id, packId);
+          if (checkout.checkoutUrl) {
+            sessionStorage.setItem(
+              "greenpastures.createdCheckout",
+              JSON.stringify({
+                memorialId: result.memorial.id,
+                manageToken: result.manageToken,
+                emailPreview: result.emailPreview || null,
+              })
+            );
+            window.location.href = checkout.checkoutUrl;
+            return;
+          }
           const limit = packId === "album-six" ? 6 : 1;
           for (const extra of extraFiles.slice(0, limit)) {
             await uploadExtraPhoto(result.memorial.id, await resizePhoto(extra));
@@ -721,13 +757,18 @@ export function createUI({ world }) {
     if (!state.current || !state.checkoutPack) return;
     $("photos-error").hidden = true;
     try {
-      const updated = await purchasePhotoPack(state.current.id, state.checkoutPack.id);
+      const checkout = await purchasePhotoPack(state.current.id, state.checkoutPack.id);
+      if (checkout.checkoutUrl) {
+        window.location.href = checkout.checkoutUrl;
+        return;
+      }
+      const updated = checkout.memorial;
       state.current = updated;
       state.checkoutPack = null;
       state.photoPackBrowse = false;
       await refreshList();
       renderPhotoModal(updated);
-      toast("Photo pack added in preview checkout.");
+      toast("Photo pack added.");
     } catch (err) {
       $("photos-error").hidden = false;
       $("photos-error").textContent = err.message;
@@ -739,11 +780,16 @@ export function createUI({ world }) {
     if (!state.current || !state.checkoutItem) return;
     $("shop-error").hidden = true;
     try {
-      const updated = await purchaseGift(
+      const checkout = await purchaseGift(
         state.current.id,
         state.checkoutItem.id,
         event.currentTarget.gifterName.value
       );
+      if (checkout.checkoutUrl) {
+        window.location.href = checkout.checkoutUrl;
+        return;
+      }
+      const updated = checkout.memorial;
       state.current = updated;
       $("shop-modal").hidden = true;
       await refreshList();
@@ -852,6 +898,37 @@ export function createUI({ world }) {
     openLegal,
     setPlace,
     toast,
+    restoreCreatedCheckout() {
+      const raw = sessionStorage.getItem("greenpastures.createdCheckout");
+      if (!raw) return false;
+      sessionStorage.removeItem("greenpastures.createdCheckout");
+      try {
+        const created = JSON.parse(raw);
+        if (!created?.memorialId || !created?.manageToken) return false;
+        const memorial = state.memorials.find((item) => item.id === created.memorialId);
+        if (!memorial) return false;
+        showCreated({
+          memorial,
+          manageToken: created.manageToken,
+          emailPreview: created.emailPreview,
+        });
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    async finishCheckout(sessionId) {
+      const result = await confirmCheckout(sessionId);
+      await refreshList();
+      const restored = this.restoreCreatedCheckout();
+      if (!restored && result.memorial) await openMemorial(result.memorial.id, { walk: true });
+      toast(
+        result.kind === "photo_pack"
+          ? "Payment received. You can add the extra photos now."
+          : "Payment received. Your gift is now with their memorial."
+      );
+      if (result.kind === "photo_pack" && result.memorial) openPhotoModal(result.memorial);
+    },
     async unsubscribe(id, token) {
       await unsubscribeMemorial(id, token);
       toast("You are unsubscribed from Green Pastures updates.");

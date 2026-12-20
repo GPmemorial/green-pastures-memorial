@@ -85,14 +85,17 @@ export async function fetchShop() {
 }
 
 export async function purchasePhotoPack(id, packId) {
-  const data = await parse(
+  return parse(
     await fetch(`/api/memorials/${id}/photo-packs`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ packId }),
     })
   );
-  return data.memorial;
+}
+
+export async function confirmCheckout(sessionId) {
+  return parse(await fetch(`/api/checkout/session/${encodeURIComponent(sessionId)}`));
 }
 
 export async function uploadExtraPhoto(id, file) {
@@ -105,14 +108,13 @@ export async function uploadExtraPhoto(id, file) {
 }
 
 export async function purchaseGift(id, itemId, gifterName) {
-  const data = await parse(
+  return parse(
     await fetch(`/api/memorials/${id}/gifts`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ itemId, gifterName }),
     })
   );
-  return data.memorial;
 }
 
 export async function sendReport(payload) {
