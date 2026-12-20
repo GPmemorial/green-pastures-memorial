@@ -19,7 +19,8 @@ import {
 } from "./api.js";
 import { doorStyleLabel } from "./scene/world.js";
 import { loadImage, portraitDataUrl } from "./portraits.js";
-import { FRAME_SWATCHES, formatPrice, frameItem, isHangingItem, photoPack, plushItem, shopItem } from "../shared/shop.js";
+import { FRAME_SWATCHES, MEMORIAL_NOTE, formatPrice, frameItem, isHangingItem, isRibbonItem, memorialNoteItem, photoPack, plushItem, shopItem } from "../shared/shop.js";
+import { shopArt } from "./shopArt.js";
 
 const $ = (id) => document.getElementById(id);
 const EDIT_KEY = "greenpastures.editKeys";
@@ -192,6 +193,7 @@ export function createUI({ world }) {
       )
       .join("");
     const gifts = (memorial.gifts || [])
+      .filter((gift) => !memorialNoteItem(gift.itemId))
       .map((gift) => {
         const item = shopItem(gift.itemId);
         return `<li><strong></strong><span></span></li>`;
@@ -207,6 +209,7 @@ export function createUI({ world }) {
         </div>
       </div>
       <button type="button" class="add-items-btn add-items-primary" id="add-items"></button>
+      <button type="button" class="memorial-note-btn" id="leave-note"></button>
       <div class="photo-strip" id="photo-strip"></div>
       <p class="note-copy" id="photo-slot-note"></p>
       <button type="button" class="ghost-btn wide" id="add-more-photos">Add More Photos &amp; Videos</button>
@@ -221,6 +224,15 @@ export function createUI({ world }) {
         <button type="button" data-tribute="wildflower">Leave wildflowers</button>
       </div>
       <button type="button" class="solid-btn wide" id="open-shop">Tack & Tribute Shop</button>
+      <section class="memorial-notes" id="memorial-notes">
+        <div class="memorial-notes-head">
+          <span class="memorial-notes-seal" aria-hidden="true"></span>
+          <h3>Memorial Notes</h3>
+        </div>
+        <p class="memorial-notes-lede">Signed tribute notes, kept here for everyone who visits.</p>
+        <div class="memorial-notes-list" id="memorial-notes-list"></div>
+        <button type="button" class="memorial-note-btn secondary" id="leave-note-2"></button>
+      </section>
       <section class="gift-list">
         <h3>Gifts left here</h3>
         <ul id="gift-items">${gifts || ""}</ul>
@@ -254,11 +266,12 @@ export function createUI({ world }) {
     } apples · ${t.wildflower || 0} wildflowers`;
 
     const giftItems = body.querySelector("#gift-items");
-    if (!(memorial.gifts || []).length) {
+    if (!(memorial.gifts || []).filter((gift) => !memorialNoteItem(gift.itemId)).length) {
       giftItems.innerHTML = `<li class="lede">No shop gifts yet.</li>`;
     } else {
+      const shownGifts = (memorial.gifts || []).filter((gift) => !memorialNoteItem(gift.itemId));
       [...giftItems.children].forEach((row, index) => {
-        const gift = memorial.gifts[index];
+        const gift = shownGifts[index];
         const item = shopItem(gift.itemId);
         row.querySelector("strong").textContent = item ? item.name : "A gift";
         row.querySelector("span").textContent = `Gifted by ${gift.gifterName}`;
@@ -362,6 +375,40 @@ export function createUI({ world }) {
     body.querySelector("#add-more-photos").addEventListener("click", () => openPhotoModal(memorial));
     body.querySelector("#add-items").textContent = `Leave a Gift / Add Items for ${memorial.horseName}`;
     body.querySelector("#add-items").addEventListener("click", () => openShop(memorial));
+
+    const noteLabel = `Leave a Memorial Note — ${formatPrice(MEMORIAL_NOTE.priceCents)}`;
+    ["#leave-note", "#leave-note-2"].forEach((sel) => {
+      const btn = body.querySelector(sel);
+      btn.textContent = noteLabel;
+      btn.addEventListener("click", () => openMemorialNoteCheckout(memorial));
+    });
+    body.querySelector(".memorial-notes-seal").innerHTML = shopArt("memorial-note");
+    const notesList = body.querySelector("#memorial-notes-list");
+    const memorialNotes = memorial.memorialNotes || [];
+    if (!memorialNotes.length) {
+      const empty = document.createElement("p");
+      empty.className = "memorial-note-empty";
+      empty.textContent = `Be the first to leave a memorial note for ${memorial.horseName}.`;
+      notesList.append(empty);
+    }
+    memorialNotes.forEach((note) => {
+      const card = document.createElement("article");
+      card.className = "memorial-note-card";
+      card.dataset.memorialNote = note.id;
+      const text = document.createElement("p");
+      text.className = "memorial-note-text";
+      text.textContent = note.message;
+      const foot = document.createElement("footer");
+      const who = document.createElement("strong");
+      who.textContent = `— ${note.authorName || "A friend"}`;
+      const when = document.createElement("time");
+      const d = new Date(note.createdAt);
+      when.textContent = Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+      if (note.createdAt) when.dateTime = note.createdAt;
+      foot.append(who, when);
+      card.append(text, foot);
+      notesList.append(card);
+    });
     body.querySelector("#open-shop").addEventListener("click", () => openShop(memorial));
 
     body.querySelectorAll("[data-tribute]").forEach((btn) => {
@@ -717,7 +764,13 @@ export function createUI({ world }) {
 
     if (open === 0 || count > 0) {
       const card = document.createElement("div");
-      card.className = "shop-card memory-video-card";
+      card.className = "shop-card memory-video-card boutique-card";
+      const art = document.createElement("span");
+      art.className = "boutique-art";
+      art.setAttribute("aria-hidden", "true");
+      art.innerHTML = shopArt("memory-video");
+      const copy = document.createElement("span");
+      copy.className = "boutique-copy";
       const strong = document.createElement("strong");
       strong.textContent = count > 0 && open === 0 ? "Add another Memory Video" : item.name;
       const span = document.createElement("span");
@@ -753,7 +806,8 @@ export function createUI({ world }) {
           buy.disabled = false;
         }
       });
-      card.append(strong, span, em, note, buy);
+      copy.append(strong, span, em, note, buy);
+      card.append(art, copy);
       if (open === 0) container.append(card);
       else {
         const details = document.createElement("details");
@@ -798,6 +852,38 @@ export function createUI({ world }) {
     renderShop();
   }
 
+  // Open the shop straight into the $1.99 Memorial Note checkout (name + tribute text).
+  async function openMemorialNoteCheckout(memorial) {
+    await openShop(memorial);
+    state.shopCategory = "notes";
+    renderShop();
+    beginCheckout(MEMORIAL_NOTE);
+  }
+
+  function beginCheckout(item) {
+    state.checkoutItem = item;
+    const isNote = Boolean(memorialNoteItem(item.id));
+    $("shop-grid").hidden = true;
+    $("shop-tabs").hidden = true;
+    $("shop-video-upload").hidden = true;
+    $("shop-checkout").hidden = false;
+    $("checkout-art").innerHTML = shopArt(item.id);
+    $("checkout-item").textContent = isNote && state.current?.horseName ? `${item.name} for ${state.current.horseName}` : item.name;
+    $("checkout-price").textContent = isNote
+      ? `${formatPrice(item.priceCents)} · a signed note kept in their Memorial Notes`
+      : `${formatPrice(item.priceCents)} · one-time gift`;
+    const noteField = $("note-message-field");
+    noteField.hidden = !isNote;
+    const textarea = noteField.querySelector("textarea");
+    textarea.required = isNote;
+    if (!isNote) textarea.value = "";
+    $("shop-checkout").querySelector("button[type=submit]").textContent = state.shop?.preview === false
+      ? "Pay with Stripe"
+      : isNote ? `Leave this note · ${formatPrice(item.priceCents)}` : "Place this gift";
+    $("shop-error").hidden = true;
+    if (isNote) setTimeout(() => textarea.focus({ preventScroll: true }), 50);
+  }
+
   function frameClass(memorial) {
     const style = memorial?.frameStyle || "black-iron";
     return ["gold", "silver", "custom"].includes(style) ? `frame-${style}` : "frame-black-iron";
@@ -810,7 +896,8 @@ export function createUI({ world }) {
     const head = document.createElement("div");
     head.className = "frame-shop-head";
     const preview = document.createElement("span");
-    preview.className = `frame-preview frame-${item.frameStyle}`;
+    preview.className = `frame-preview frame-${item.frameStyle} boutique-art`;
+    preview.innerHTML = shopArt(item.id);
     preview.setAttribute("aria-hidden", "true");
     const text = document.createElement("div");
     text.innerHTML = "<strong></strong><span></span><em></em>";
@@ -882,6 +969,8 @@ export function createUI({ world }) {
       $("shop-grid").hidden = true;
       $("shop-tabs").hidden = true;
       $("shop-checkout").hidden = false;
+      $("checkout-art").innerHTML = shopArt(item.id);
+      $("note-message-field").hidden = true;
       $("checkout-item").textContent = item.customColor ? `${item.name} (${chosen})` : item.name;
       $("checkout-price").textContent = `${formatPrice(item.priceCents)} · one-time frame upgrade`;
       $("shop-checkout").querySelector("button[type=submit]").textContent = state.shop?.preview === false
@@ -890,6 +979,18 @@ export function createUI({ world }) {
       $("shop-error").hidden = true;
     });
     card.append(buy);
+    return card;
+  }
+
+  function memorialNoteCard(memorial) {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "shop-card boutique-card memorial-note-shop-card";
+    card.innerHTML = `<span class="boutique-art">${shopArt("memorial-note")}</span><span class="boutique-copy"><strong></strong><span></span><em></em></span>`;
+    card.querySelector("strong").textContent = memorial?.horseName ? `Leave a Memorial Note for ${memorial.horseName}` : MEMORIAL_NOTE.name;
+    card.querySelector(".boutique-copy > span").textContent = MEMORIAL_NOTE.blurb;
+    card.querySelector("em").textContent = formatPrice(MEMORIAL_NOTE.priceCents);
+    card.addEventListener("click", () => beginCheckout(MEMORIAL_NOTE));
     return card;
   }
 
@@ -916,7 +1017,8 @@ export function createUI({ world }) {
       grid.append(note);
       const photos = document.createElement("div");
       photos.className = "shop-card memory-video-card";
-      photos.innerHTML = "<strong>Extra Memory Photos</strong><span>Add more photos beside the free main portrait, each with its own note.</span><em>from $1.99</em>";
+      photos.classList.add("boutique-card");
+      photos.innerHTML = `<span class="boutique-art">${shopArt("extra-photos")}</span><span class="boutique-copy"><strong>Extra Memory Photos</strong><span>Add more photos beside the free main portrait, each with its own note.</span><em>from $1.99</em></span>`;
       const photoBtn = document.createElement("button");
       photoBtn.type = "button";
       photoBtn.className = "solid-btn wide";
@@ -939,6 +1041,26 @@ export function createUI({ world }) {
       note.textContent = "Soft sitting horse plushies in every classic coat color, set at the base of their stall door or fence post.";
       grid.append(note);
     }
+    if (state.shopCategory === "notes") {
+      const note = document.createElement("p");
+      note.className = "note-copy";
+      note.textContent = "Leave a signed tribute note for " + (state.current?.horseName || "this horse") + ". It is kept in their Memorial Notes keepsake section for everyone who visits.";
+      grid.append(note);
+      grid.append(memorialNoteCard(state.current));
+      const existing = state.current?.memorialNotes || [];
+      if (existing.length) {
+        const see = document.createElement("button");
+        see.type = "button";
+        see.className = "ghost-btn wide";
+        see.textContent = `See the ${existing.length} memorial note${existing.length === 1 ? "" : "s"} already left`;
+        see.addEventListener("click", () => {
+          $("shop-modal").hidden = true;
+          $("memorial-notes")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+        grid.append(see);
+      }
+      return;
+    }
     if (state.shopCategory === "frames") {
       const note = document.createElement("p");
       note.className = "note-copy frame-shop-note";
@@ -954,23 +1076,12 @@ export function createUI({ world }) {
       .forEach((item) => {
         const card = document.createElement("button");
         card.type = "button";
-        card.className = "shop-card";
-        card.innerHTML = `<strong></strong><span></span><em></em>`;
+        card.className = "shop-card boutique-card";
+        card.innerHTML = `<span class="boutique-art">${shopArt(item.id)}</span><span class="boutique-copy"><strong></strong><span></span><em></em></span>`;
         card.querySelector("strong").textContent = item.name;
-        card.querySelector("span").textContent = item.blurb;
+        card.querySelector(".boutique-copy > span").textContent = item.blurb;
         card.querySelector("em").textContent = formatPrice(item.priceCents);
-        card.addEventListener("click", () => {
-          state.checkoutItem = item;
-          $("shop-grid").hidden = true;
-          $("shop-tabs").hidden = true;
-          $("shop-checkout").hidden = false;
-          $("checkout-item").textContent = item.name;
-          $("checkout-price").textContent = `${formatPrice(item.priceCents)} · one-time gift`;
-          $("shop-checkout").querySelector("button[type=submit]").textContent = state.shop?.preview === false
-            ? "Pay with Stripe"
-            : "Place this gift";
-          $("shop-error").hidden = true;
-        });
+        card.addEventListener("click", () => beginCheckout(item));
         grid.append(card);
       });
   }
@@ -1240,11 +1351,19 @@ export function createUI({ world }) {
     if (!state.current || !state.checkoutItem) return;
     $("shop-error").hidden = true;
     try {
+      const isNote = Boolean(memorialNoteItem(state.checkoutItem.id));
+      const noteMessage = isNote ? event.currentTarget.noteMessage.value.trim() : null;
+      if (isNote && !noteMessage) {
+        $("shop-error").hidden = false;
+        $("shop-error").textContent = "Please write a few words for your memorial note.";
+        return;
+      }
       const checkout = await purchaseGift(
         state.current.id,
         state.checkoutItem.id,
         event.currentTarget.gifterName.value,
-        frameItem(state.checkoutItem.id)?.customColor ? state.checkoutFrameColor : null
+        frameItem(state.checkoutItem.id)?.customColor ? state.checkoutFrameColor : null,
+        noteMessage
       );
       if (checkout.checkoutUrl) {
         window.location.href = checkout.checkoutUrl;
@@ -1253,6 +1372,8 @@ export function createUI({ world }) {
       const updated = checkout.memorial;
       state.current = updated;
       const boughtVideo = state.checkoutItem.id === "memory-video";
+      const boughtNote = Boolean(memorialNoteItem(state.checkoutItem.id));
+      if (boughtNote) event.currentTarget.noteMessage.value = "";
       state.current = updated;
       await refreshList();
       await renderMemorial(updated);
@@ -1262,11 +1383,18 @@ export function createUI({ world }) {
         return;
       }
       $("shop-modal").hidden = true;
+      if (boughtNote) {
+        $("memorial-notes")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        toast("Your memorial note has been placed with love.");
+        return;
+      }
       toast(
         plushItem(state.checkoutItem.id)
           ? "Your plush horse is now sitting at the base of their place."
           : frameItem(state.checkoutItem.id)
           ? "Their portrait frame has been upgraded."
+          : isRibbonItem(state.checkoutItem.id)
+            ? "Your ribbon is now hanging beneath their nameplate."
           : isHangingItem(state.checkoutItem.id)
             ? "Your gift is now hanging beside their portrait."
             : "Your gift is now beside their place."

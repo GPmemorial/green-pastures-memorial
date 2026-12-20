@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { drawPortrait, loadImage } from "../portraits.js";
-import { isHangingItem, frameItem, plushItem, memoryVideoItem } from "../../shared/shop.js";
+import { isHangingItem, frameItem, plushItem, memoryVideoItem, isRibbonItem } from "../../shared/shop.js";
 import {
   dirtTexture,
   grassTexture,
@@ -881,6 +881,22 @@ export function createWorld(canvas, hooks = {}) {
     return new THREE.MeshStandardMaterial({ color, roughness: 0.72, ...extras });
   }
 
+  // Polished leather with a soft clearcoat sheen for boutique tack.
+  function leatherMat(color, extras = {}) {
+    return new THREE.MeshPhysicalMaterial({ color, roughness: 0.38, metalness: 0.02, clearcoat: 0.55, clearcoatRoughness: 0.32, ...extras });
+  }
+  function silkMat(color, extras = {}) {
+    return new THREE.MeshPhysicalMaterial({ color, roughness: 0.42, metalness: 0, sheen: 1, sheenRoughness: 0.35, sheenColor: new THREE.Color(0xffffff), side: THREE.DoubleSide, ...extras });
+  }
+  const polishedBrass = new THREE.MeshStandardMaterial({ color: 0xd9b25f, roughness: 0.24, metalness: 0.88 });
+  const polishedSilver = new THREE.MeshStandardMaterial({ color: 0xe3e7ec, roughness: 0.18, metalness: 0.95 });
+  const goldFoil = new THREE.MeshStandardMaterial({ color: 0xe2bf67, roughness: 0.28, metalness: 0.8, side: THREE.DoubleSide });
+
+  function shadowize(group) {
+    group.traverse((obj) => { if (obj.isMesh) obj.castShadow = true; });
+    return group;
+  }
+
   // Soft sitting horse plushie in a classic coat color.
   const PLUSH_COATS = {
     "plush-chestnut": { coat: 0xa8562b, mane: 0x6e3418, legs: 0xa8562b, muzzle: 0x8a4523, marking: "star-blaze" },
@@ -929,7 +945,10 @@ export function createWorld(canvas, hooks = {}) {
     neck.rotation.x = 0.45;
     add(neck, 0, 0.31, 0.1);
     add(ball(0.065), 0, 0.4, 0.15, 0.95, 1.0, 1.0);
-    const snout = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.035, 4, 12), soft(c.muzzle));
+    // rounded cheeks for a softer, fuller face
+    add(ball(0.04, coat, 14), -0.036, 0.388, 0.185, 1, 0.9, 0.9);
+    add(ball(0.04, coat, 14), 0.036, 0.388, 0.185, 1, 0.9, 0.9);
+    const snout = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.04, 6, 14), soft(c.muzzle));
     snout.rotation.x = Math.PI / 2 - 0.35;
     add(snout, 0, 0.375, 0.215);
     const nostrilMat = soft(0x3a2a26);
@@ -954,17 +973,31 @@ export function createWorld(canvas, hooks = {}) {
     const blush = new THREE.MeshStandardMaterial({ color: 0xe59a9a, roughness: 1, transparent: true, opacity: 0.55 });
     add(ball(0.014, blush, 10), -0.05, 0.385, 0.2, 1, 0.7, 0.4);
     add(ball(0.014, blush, 10), 0.05, 0.385, 0.2, 1, 0.7, 0.4);
-    // soft mane along the neck and a forelock
-    for (let i = 0; i < 5; i += 1) {
-      const t = i / 4;
-      add(ball(0.026 - t * 0.004, maneMat, 10), 0, 0.44 - t * 0.13, 0.1 - t * 0.07, 0.7, 1, 1.1);
+    // full, fluffy mane cascading down the crest, with side locks and a forelock
+    for (let i = 0; i < 7; i += 1) {
+      const t = i / 6;
+      add(ball(0.03 - t * 0.004, maneMat, 12), 0, 0.455 - t * 0.16, 0.105 - t * 0.085, 0.62, 1, 1.05);
+      if (i > 0 && i < 6) {
+        add(ball(0.02, maneMat, 10), 0.024, 0.44 - t * 0.15, 0.1 - t * 0.08, 0.8, 1.1, 1);
+        add(ball(0.018, maneMat, 10), -0.022, 0.435 - t * 0.15, 0.1 - t * 0.08, 0.8, 1.1, 1);
+      }
     }
-    add(ball(0.024, maneMat, 10), 0, 0.455, 0.165, 1.1, 0.7, 0.8);
-    // tail
-    const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.025, 0.1, 4, 10), maneMat);
-    tail.rotation.x = -0.9;
-    add(tail, 0.03, 0.08, -0.17);
-    add(ball(0.03, maneMat, 10), 0.04, 0.035, -0.2, 1, 0.7, 1.2);
+    add(ball(0.027, maneMat, 10), 0, 0.462, 0.17, 1.15, 0.75, 0.85);
+    add(ball(0.018, maneMat, 10), 0.012, 0.44, 0.2, 0.8, 1.2, 0.7);
+    // full, flowing tail with layered strands
+    const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.12, 6, 12), maneMat);
+    tail.rotation.x = -0.95;
+    add(tail, 0.03, 0.075, -0.18);
+    add(ball(0.034, maneMat, 12), 0.045, 0.035, -0.215, 1, 0.7, 1.25);
+    const strandA = new THREE.Mesh(new THREE.CapsuleGeometry(0.016, 0.1, 4, 10), maneMat);
+    strandA.rotation.x = -1.05;
+    strandA.rotation.z = 0.25;
+    add(strandA, 0.065, 0.06, -0.19);
+    const strandB = new THREE.Mesh(new THREE.CapsuleGeometry(0.015, 0.09, 4, 10), maneMat);
+    strandB.rotation.x = -0.85;
+    strandB.rotation.z = -0.2;
+    add(strandB, 0.0, 0.065, -0.185);
+    add(ball(0.026, maneMat, 10), 0.035, 0.17, -0.15, 1, 0.8, 1);
 
     // coat markings
     if (c.marking === "star" || c.marking === "star-blaze") {
@@ -998,85 +1031,435 @@ export function createWorld(canvas, hooks = {}) {
     return group;
   }
 
+  // Flat triangular silk pleat lying in the XY plane (faces the viewer).
+  function pleatGeometry(width, length) {
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 0);
+    shape.lineTo(-width / 2, length * 0.82);
+    shape.lineTo(0, length);
+    shape.lineTo(width / 2, length * 0.82);
+    shape.closePath();
+    return new THREE.ShapeGeometry(shape);
+  }
+
+  // A hanging show ribbon: layered pleated silk rosette, gold center, and two gold-trimmed tails.
+  // Origin is the hanging point at the top; everything hangs downward (-y).
+  function showRibbon(itemId, scale = 1) {
+    const group = new THREE.Group();
+    const palette = itemId === "blue-ribbon"
+      ? { main: 0x1f4a9c, alt: 0x3567bd, light: 0x6f95d8, tail: 0x234f9f, center: 0xf4efe2 }
+      : itemId === "reserve-champion"
+        ? { main: 0x9c2824, alt: 0xc4433c, light: 0xe08a80, tail: 0xa22e2a, center: 0xf4efe2 }
+        : { main: 0x1f4a9c, alt: 0xb8312c, light: 0xf1efe6, tail: 0x2a4a92, center: 0xfbf6e6 };
+    const tri = itemId === "grand-champion";
+    const silk = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.48, metalness: 0.02, side: THREE.DoubleSide });
+    const cy = -0.092;
+    // small brass pin at the hanging point
+    const pin = new THREE.Mesh(new THREE.SphereGeometry(0.008, 10, 8), polishedBrass);
+    pin.position.set(0, 0.0, 0.006);
+    group.add(pin);
+    const back = new THREE.Mesh(new THREE.CircleGeometry(0.05, 28), silk(palette.main));
+    back.position.set(0, cy, -0.004);
+    group.add(back);
+    // outer pleated ring
+    const outerGeo = pleatGeometry(0.021, 0.05);
+    const outerN = 24;
+    for (let i = 0; i < outerN; i += 1) {
+      const a = (i / outerN) * Math.PI * 2;
+      const order = tri ? [palette.main, palette.alt, palette.light] : i % 2 ? [palette.alt] : [palette.main];
+      const petal = new THREE.Mesh(outerGeo, silk(order[0]));
+      petal.rotation.z = a - Math.PI / 2; // local +y points radially outward
+      petal.position.set(Math.cos(a) * 0.03, cy + Math.sin(a) * 0.03, 0.001 + (i % 2) * 0.0025);
+      group.add(petal);
+    }
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.074, 0.0032, 6, 40), goldFoil);
+    ring.position.set(0, cy, 0.005);
+    group.add(ring);
+    // inner pleated fan
+    const innerGeo = pleatGeometry(0.014, 0.034);
+    const innerN = 16;
+    for (let i = 0; i < innerN; i += 1) {
+      const a = (i / innerN) * Math.PI * 2 + 0.13;
+      const order = tri ? [palette.light, palette.main, palette.alt] : i % 2 ? [palette.main] : [palette.light];
+      const petal = new THREE.Mesh(innerGeo, silk(order[0]));
+      petal.rotation.z = a - Math.PI / 2;
+      petal.position.set(Math.cos(a) * 0.018, cy + Math.sin(a) * 0.018, 0.008);
+      group.add(petal);
+    }
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(0.027, 28), silk(tri ? palette.alt : palette.main));
+    disc.position.set(0, cy, 0.011);
+    group.add(disc);
+    const goldRim = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.0035, 8, 28), polishedBrass);
+    goldRim.position.set(0, cy, 0.014);
+    group.add(goldRim);
+    const center = new THREE.Mesh(new THREE.CircleGeometry(0.017, 24), silk(palette.center));
+    center.position.set(0, cy, 0.0145);
+    group.add(center);
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(tri ? 0.007 : 0.0055, 10, 8), polishedBrass);
+    dot.scale.z = 0.6;
+    dot.position.set(0, cy, 0.017);
+    group.add(dot);
+    // two hanging tails with gold-foil edges and a V-cut bottom
+    const tailShape = new THREE.Shape();
+    tailShape.moveTo(-0.023, 0);
+    tailShape.lineTo(0.023, 0);
+    tailShape.lineTo(0.023, -0.15);
+    tailShape.lineTo(0, -0.128);
+    tailShape.lineTo(-0.023, -0.15);
+    tailShape.closePath();
+    const tailGeo = new THREE.ShapeGeometry(tailShape);
+    [-1, 1].forEach((side) => {
+      const tail = new THREE.Mesh(tailGeo, silk(palette.tail));
+      tail.position.set(side * 0.025, cy - 0.035, -0.001);
+      tail.rotation.z = side * -0.07;
+      group.add(tail);
+      [-1, 1].forEach((edge) => {
+        const trim = new THREE.Mesh(new THREE.PlaneGeometry(0.0045, 0.14), goldFoil);
+        trim.position.set(side * 0.025 + edge * 0.0205, cy - 0.035 - 0.07, 0.0005);
+        trim.rotation.z = side * -0.07;
+        group.add(trim);
+      });
+    });
+    group.scale.setScalar(scale);
+    return shadowize(group);
+  }
+
+  function twine(radius, y, z, matT) {
+    const band = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.006, 6, 24), matT);
+    band.rotation.y = Math.PI / 2;
+    band.scale.set(1, 0.62, 1);
+    band.position.set(0, y, z);
+    return band;
+  }
+
+  function appleMesh(color = 0xb4332a, r = 0.04) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 14), new THREE.MeshPhysicalMaterial({ color, roughness: 0.28, clearcoat: 0.8, clearcoatRoughness: 0.18 }));
+    body.scale.set(1, 0.92, 1);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.004, r * 0.5, 6), mat(0x5a3a1c));
+    stem.position.y = r * 0.95;
+    const leaf = new THREE.Mesh(new THREE.SphereGeometry(r * 0.28, 8, 6), mat(0x5f8434));
+    leaf.scale.set(1.6, 0.25, 0.8);
+    leaf.position.set(r * 0.3, r * 1.05, 0);
+    g.add(body, stem, leaf);
+    return g;
+  }
+
+  function carrotMesh(len = 0.11) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.ConeGeometry(len * 0.22, len, 12), new THREE.MeshPhysicalMaterial({ color: 0xe47a28, roughness: 0.5, clearcoat: 0.25 }));
+    body.rotation.x = Math.PI;
+    body.position.y = len / 2;
+    g.add(body);
+    for (let i = 0; i < 3; i += 1) {
+      const top = new THREE.Mesh(new THREE.ConeGeometry(len * 0.06, len * 0.45, 6), mat(0x4f8334));
+      top.position.set((i - 1) * len * 0.08, len + len * 0.18, 0);
+      top.rotation.z = (i - 1) * 0.35;
+      g.add(top);
+    }
+    return g;
+  }
+
   function shopAccent(itemId) {
     const group = new THREE.Group();
-    if (itemId === "hay-bale") {
-      const bale = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.26, 0.28), mat(0xc9a24e, { roughness: 0.95 }));
-      bale.position.y = 0.13;
-      const bandA = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.03, 0.04), mat(0x8a6830));
-      const bandB = bandA.clone();
-      bandA.position.set(0, 0.16, 0.08);
-      bandB.position.set(0, 0.16, -0.08);
-      group.add(bale, bandA, bandB);
-    } else if (itemId === "western-saddle" || itemId === "english-saddle") {
-      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.08, 0.22), mat(itemId === "western-saddle" ? 0x6b3d22 : 0x3f2a1c));
-      seat.position.y = 0.16;
-      const horn = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.1, 8), mat(0x5a321c));
-      horn.position.set(0, 0.24, itemId === "western-saddle" ? 0.08 : 0.02);
-      group.add(seat, horn);
-    } else if (itemId === "cowboy-hat" || itemId === "hunt-cap") {
-      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.02, 16), mat(itemId === "cowboy-hat" ? 0x6a4528 : 0x1f1a16));
-      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.1, 12), mat(itemId === "cowboy-hat" ? 0x7a5230 : 0x2a2420));
-      brim.position.y = 0.04;
-      crown.position.y = 0.1;
-      group.add(brim, crown);
+    if (isRibbonItem(itemId)) {
+      // Ribbons hang under the nameplate; this fallback is only used if one is placed elsewhere.
+      const ribbon = showRibbon(itemId);
+      ribbon.position.y = 0.27;
+      group.add(ribbon);
+    } else if (itemId === "hay-bale") {
+      const hay = new THREE.MeshStandardMaterial({ color: 0xcdaa55, roughness: 0.96 });
+      const bale = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.24, 0.26), hay);
+      bale.position.y = 0.12;
+      group.add(bale);
+      const top = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.02, 0.26), new THREE.MeshStandardMaterial({ color: 0xdcbd6a, roughness: 0.98 }));
+      top.position.y = 0.235;
+      group.add(top);
+      // loose straw wisps along the cut ends
+      const straw = new THREE.MeshStandardMaterial({ color: 0xe3c878, roughness: 1 });
+      for (let i = 0; i < 14; i += 1) {
+        const wisp = new THREE.Mesh(new THREE.CylinderGeometry(0.0022, 0.0022, 0.1 + (i % 3) * 0.03, 4), straw);
+        wisp.rotation.z = Math.PI / 2;
+        wisp.rotation.y = ((i % 5) - 2) * 0.08;
+        wisp.position.set(((i % 4) - 1.5) * 0.07, 0.04 + (i % 6) * 0.034, (i % 2 ? 1 : -1) * 0.131);
+        group.add(wisp);
+      }
+      const twineMat = new THREE.MeshStandardMaterial({ color: 0x8a6a38, roughness: 0.95 });
+      [-0.11, 0.11].forEach((x) => {
+        const band = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.25, 0.27), twineMat);
+        band.position.set(x, 0.12, 0);
+        group.add(band);
+        const band2 = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.012, 0.27), twineMat);
+        band2.position.set(x, 0.246, 0);
+        group.add(band2);
+      });
+      // tied knot with little loops
+      [-1, 1].forEach((side) => {
+        const loop = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.004, 6, 12), twineMat);
+        loop.position.set(side * 0.02, 0.262, 0.0);
+        loop.rotation.x = Math.PI / 2.4;
+        group.add(loop);
+      });
+      const knot = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 6), twineMat);
+      knot.position.set(0, 0.252, 0);
+      group.add(knot);
+    } else if (itemId === "western-saddle") {
+      const leather = leatherMat(0x6b3d22);
+      const dark = leatherMat(0x452616);
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.2), leather);
+      seat.position.y = 0.2;
+      const cantle = new THREE.Mesh(new THREE.SphereGeometry(0.1, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), leather);
+      cantle.scale.set(1.25, 0.55, 0.75);
+      cantle.position.set(0, 0.21, -0.09);
+      const swell = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.06, 0.08), leather);
+      swell.position.set(0, 0.24, 0.08);
+      const horn = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.026, 0.08, 12), dark);
+      horn.position.set(0, 0.29, 0.085);
+      const hornCap = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.034, 0.016, 16), dark);
+      hornCap.position.set(0, 0.335, 0.085);
+      const hornTop = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.004, 16), polishedSilver);
+      hornTop.position.set(0, 0.345, 0.085);
+      [-1, 1].forEach((side) => {
+        const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.025, 0.24), dark);
+        skirt.position.set(0, 0.16, 0);
+        group.add(skirt);
+        const fender = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.14, 0.13), leather);
+        fender.position.set(side * 0.17, 0.09, 0.0);
+        group.add(fender);
+        const concho = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.006, 16), polishedSilver);
+        concho.rotation.z = Math.PI / 2;
+        concho.position.set(side * 0.178, 0.15, 0.0);
+        group.add(concho);
+        const stirrup = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.009, 8, 16, Math.PI), leatherMat(0x5a321c));
+        stirrup.rotation.z = Math.PI;
+        stirrup.rotation.y = Math.PI / 2;
+        stirrup.position.set(side * 0.18, 0.04, 0);
+        group.add(stirrup);
+      });
+      group.add(seat, cantle, swell, horn, hornCap, hornTop);
+    } else if (itemId === "english-saddle") {
+      const leather = leatherMat(0x3a2418);
+      const flap = leatherMat(0x4a2e1e);
+      const seat = new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2), leather);
+      seat.scale.set(1.25, 0.42, 0.85);
+      seat.position.y = 0.15;
+      const cantle = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.018, 8, 18, Math.PI), leather);
+      cantle.rotation.x = Math.PI / 2;
+      cantle.position.set(0, 0.19, -0.08);
+      const pommel = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.014, 8, 16, Math.PI), leather);
+      pommel.rotation.x = -Math.PI / 2;
+      pommel.position.set(0, 0.2, 0.08);
+      [-1, 1].forEach((side) => {
+        const f = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.012, 20), flap);
+        f.rotation.z = Math.PI / 2;
+        f.scale.set(1, 1, 1.15);
+        f.position.set(side * 0.135, 0.1, 0.01);
+        group.add(f);
+        const knee = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 10), leather);
+        knee.scale.set(0.35, 0.8, 1);
+        knee.position.set(side * 0.145, 0.12, 0.07);
+        group.add(knee);
+        const stirrupLeather = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.08, 0.014), leather);
+        stirrupLeather.position.set(side * 0.14, 0.07, -0.03);
+        group.add(stirrupLeather);
+        const iron = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.005, 8, 16), polishedSilver);
+        iron.rotation.y = Math.PI / 2;
+        iron.position.set(side * 0.14, 0.028, -0.03);
+        group.add(iron);
+      });
+      group.add(seat, cantle, pommel);
+    } else if (itemId === "cowboy-hat") {
+      const felt = new THREE.MeshStandardMaterial({ color: 0x7a5230, roughness: 0.88 });
+      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.012, 32), felt);
+      brim.scale.set(1, 1, 0.86);
+      brim.position.y = 0.03;
+      const brimCurlL = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.008, 6, 24, Math.PI), felt);
+      brimCurlL.rotation.x = Math.PI / 2;
+      brimCurlL.position.y = 0.035;
+      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.092, 0.12, 24), felt);
+      crown.position.y = 0.095;
+      const top = new THREE.Mesh(new THREE.SphereGeometry(0.076, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), felt);
+      top.scale.set(1, 0.45, 1);
+      top.position.y = 0.15;
+      const crease = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.03, 0.12), new THREE.MeshStandardMaterial({ color: 0x5e3c22, roughness: 0.9 }));
+      crease.position.y = 0.165;
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.093, 0.096, 0.026, 24), leatherMat(0x2c1c11));
+      band.position.y = 0.05;
+      const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.02, 0.006), polishedBrass);
+      buckle.position.set(0, 0.05, 0.096);
+      group.add(brim, brimCurlL, crown, top, crease, band, buckle);
+    } else if (itemId === "hunt-cap") {
+      const velvet = new THREE.MeshPhysicalMaterial({ color: 0x1d1d22, roughness: 0.85, sheen: 0.8, sheenColor: new THREE.Color(0x555560) });
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.1, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2), velvet);
+      dome.scale.set(1, 0.85, 1.08);
+      dome.position.y = 0.03;
+      const peak = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.01, 24, 1, false, 0, Math.PI), new THREE.MeshPhysicalMaterial({ color: 0x111114, roughness: 0.3, clearcoat: 0.6 }));
+      peak.position.set(0, 0.03, 0.02);
+      peak.rotation.y = Math.PI;
+      peak.scale.set(1, 1, 0.7);
+      const button = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), polishedBrass);
+      button.position.y = 0.115;
+      group.add(dome, peak, button);
     } else if (itemId === "silver-spur") {
-      const spur = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.012, 8, 14), mat(0xd5dbe2, { metalness: 0.7, roughness: 0.3 }));
-      spur.position.y = 0.08;
-      group.add(spur);
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.009, 10, 24, Math.PI * 1.35), polishedSilver);
+      band.rotation.z = Math.PI * 0.82;
+      band.position.y = 0.07;
+      const shank = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.07, 10), polishedSilver);
+      shank.rotation.x = Math.PI / 2;
+      shank.position.set(0, 0.07, -0.085);
+      const rowel = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.006, 10), polishedSilver);
+      rowel.rotation.z = Math.PI / 2;
+      rowel.position.set(0, 0.07, -0.13);
+      group.add(band, shank, rowel);
+      for (const side of [-1, 1]) {
+        const tip = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), polishedSilver);
+        tip.position.set(side * 0.052, 0.018, 0.02);
+        group.add(tip);
+      }
     } else if (itemId === "leather-bridle") {
-      const loop = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.018, 8, 16), mat(0x5a3420));
-      loop.position.y = 0.14;
-      group.add(loop);
+      const leather = leatherMat(0x3b2316);
+      const crown = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.009, 8, 28), leather);
+      crown.position.y = 0.12;
+      const nose = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.008, 8, 28), leather);
+      nose.rotation.x = Math.PI / 2.2;
+      nose.position.set(0, 0.07, 0.02);
+      const bit = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.005, 8, 18), polishedBrass);
+      bit.position.set(0.1, 0.1, 0);
+      const bit2 = bit.clone();
+      bit2.position.x = -0.1;
+      const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.16, 0.008), leather);
+      cheek.position.set(0.07, 0.13, 0.03);
+      const cheek2 = cheek.clone();
+      cheek2.position.x = -0.07;
+      [-1, 1].forEach((side) => {
+        const buckle = new THREE.Mesh(new THREE.TorusGeometry(0.011, 0.003, 6, 4), polishedBrass);
+        buckle.position.set(side * 0.085, 0.15, 0.035);
+        group.add(buckle);
+      });
+      group.add(crown, nose, bit, bit2, cheek, cheek2);
     } else if (itemId === "show-jump") {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.28, 0.04), mat(0xf4efe6));
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.03, 0.03), mat(0xc4493a));
-      post.position.set(-0.1, 0.14, 0);
-      const postB = post.clone();
-      postB.position.x = 0.1;
-      rail.position.set(0, 0.2, 0);
-      group.add(post, postB, rail);
-    } else if (itemId === "blue-ribbon" || itemId === "grand-champion" || itemId === "reserve-champion") {
-      const color = itemId === "blue-ribbon" ? 0x2f5fad : itemId === "reserve-champion" ? 0xb33a3a : 0xd4b06a;
-      const rosette = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.03, 16), mat(color));
-      rosette.rotation.x = Math.PI / 2;
-      rosette.position.y = 0.16;
-      const tail = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 0.01), mat(color));
-      tail.position.set(0.03, 0.07, 0);
-      group.add(rosette, tail);
-      if (itemId === "grand-champion") {
-        const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.035, 16), mat(0xf4efe6));
-        inner.rotation.x = Math.PI / 2;
-        inner.position.y = 0.16;
-        group.add(inner);
+      const white = new THREE.MeshPhysicalMaterial({ color: 0xf7f3ea, roughness: 0.45, clearcoat: 0.3 });
+      [-0.12, 0.12].forEach((x) => {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.3, 0.028), white);
+        post.position.set(x, 0.15, 0);
+        group.add(post);
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.014, 0.05), leatherMat(0x3a2a1c));
+        foot.position.set(x, 0.007, 0);
+        group.add(foot);
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), polishedBrass);
+        cap.position.set(x, 0.305, 0);
+        group.add(cap);
+        [0.1, 0.17, 0.24].forEach((y, i) => {
+          const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.022, 0.03), mat(i % 2 ? 0x2f4f3a : 0xa8322c));
+          stripe.position.set(x, y, 0);
+          group.add(stripe);
+        });
+        const cup = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.012, 0.03), polishedBrass);
+        cup.position.set(x * 0.8, 0.2, 0.02);
+        group.add(cup);
+      });
+      const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.26, 12), white);
+      rail.rotation.z = Math.PI / 2;
+      rail.position.set(0, 0.21, 0.02);
+      group.add(rail);
+      [0.07, 0, -0.07].forEach((x) => {
+        const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.03, 12), mat(0xa8322c));
+        stripe.rotation.z = Math.PI / 2;
+        stripe.position.set(x, 0.21, 0.02);
+        group.add(stripe);
+      });
+      const rail2 = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.26, 12), mat(0x2f4f3a));
+      rail2.rotation.z = Math.PI / 2;
+      rail2.position.set(0, 0.12, 0.02);
+      group.add(rail2);
+    } else if (itemId === "peppermint-tin") {
+      const tin = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.1, 28), new THREE.MeshPhysicalMaterial({ color: 0xf4efe4, roughness: 0.4, clearcoat: 0.4 }));
+      tin.position.y = 0.05;
+      const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.079, 0.079, 0.022, 28), polishedBrass);
+      lid.position.y = 0.108;
+      group.add(tin, lid);
+      for (let i = 0; i < 10; i += 1) {
+        const a = (i / 10) * Math.PI * 2;
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.09, 0.004), mat(0xb8342e, { roughness: 0.5 }));
+        stripe.position.set(Math.cos(a) * 0.0755, 0.05, Math.sin(a) * 0.0755);
+        stripe.rotation.y = -a + Math.PI / 2;
+        group.add(stripe);
       }
-    } else if (itemId === "peppermint-tin" || itemId === "cookie-jar") {
-      const jar = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.08, 0.08, 0.14, 12),
-        mat(itemId === "peppermint-tin" ? 0xc4493a : 0xd9c4a0)
-      );
-      jar.position.y = 0.08;
-      group.add(jar);
+      const label = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.004, 24), new THREE.MeshStandardMaterial({ color: 0xfbf7ee, roughness: 0.6 }));
+      label.rotation.x = Math.PI / 2;
+      label.position.set(0, 0.055, 0.076);
+      const labelRim = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.003, 6, 24), polishedBrass);
+      labelRim.position.copy(label.position);
+      labelRim.position.z += 0.002;
+      group.add(label, labelRim);
+    } else if (itemId === "cookie-jar") {
+      const glass = new THREE.MeshPhysicalMaterial({ color: 0xf3e8d0, roughness: 0.15, transmission: 0.35, transparent: true, opacity: 0.82, clearcoat: 0.6 });
+      const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.068, 0.15, 24), glass);
+      jar.position.y = 0.075;
+      const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.082, 0.02, 24), leatherMat(0xa8743f, { clearcoat: 0.2 }));
+      lid.position.y = 0.158;
+      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.016, 12, 10), leatherMat(0x8a5a30));
+      knob.position.y = 0.176;
+      group.add(jar, lid, knob);
+      const cookieMat = new THREE.MeshStandardMaterial({ color: 0xc99155, roughness: 0.85 });
+      [[-0.03, 0.04, 0.02], [0.03, 0.045, -0.01], [0, 0.085, 0.02], [0.025, 0.1, -0.02], [-0.02, 0.12, 0]].forEach(([x, y, z], i) => {
+        const cookie = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.012, 16), cookieMat);
+        cookie.position.set(x, y, z);
+        cookie.rotation.set(i % 2 ? 0.2 : -0.15, i, 0.1);
+        group.add(cookie);
+      });
     } else if (itemId === "sugar-cubes") {
-      for (let i = 0; i < 3; i += 1) {
-        const cube = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.06), mat(0xf7f1e4));
-        cube.position.set(-0.07 + i * 0.07, 0.04, 0);
+      const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.018, 28), new THREE.MeshPhysicalMaterial({ color: 0xf8f5ee, roughness: 0.2, clearcoat: 0.7 }));
+      dish.position.y = 0.009;
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.108, 0.004, 8, 32), polishedBrass);
+      rim.rotation.x = Math.PI / 2;
+      rim.position.y = 0.018;
+      group.add(dish, rim);
+      const sugar = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.55, clearcoat: 0.15 });
+      [[-0.04, 0.036, 0.01, 0.2], [0.012, 0.036, 0.025, -0.3], [0.045, 0.036, -0.02, 0.5], [-0.015, 0.036, -0.03, 0.1], [-0.012, 0.072, 0.0, 0.4], [0.028, 0.072, -0.005, -0.2], [0.006, 0.108, 0.0, 0.15]].forEach(([x, y, z, r]) => {
+        const cube = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.036, 0.036), sugar);
+        cube.position.set(x, y, z);
+        cube.rotation.y = r;
         group.add(cube);
-      }
+      });
     } else if (itemId === "treat-basket") {
-      const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.1, 0.1, 10), mat(0xa97842));
-      basket.position.y = 0.06;
-      const apple = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), mat(0xb4332a));
-      apple.position.set(-0.03, 0.13, 0);
-      const carrot = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.1, 6), mat(0xe07a2f));
-      carrot.position.set(0.04, 0.14, 0.02);
-      group.add(basket, apple, carrot);
+      const wicker = new THREE.MeshStandardMaterial({ color: 0xb98a4e, roughness: 0.85 });
+      const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.095, 0.1, 20, 1, true), wicker);
+      basket.material = new THREE.MeshStandardMaterial({ color: 0xb98a4e, roughness: 0.85, side: THREE.DoubleSide });
+      basket.position.y = 0.05;
+      const bottom = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.008, 20), wicker);
+      bottom.position.y = 0.004;
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.009, 8, 28), new THREE.MeshStandardMaterial({ color: 0x9a6a36, roughness: 0.8 }));
+      rim.rotation.x = Math.PI / 2;
+      rim.position.y = 0.1;
+      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.007, 8, 24, Math.PI), wicker);
+      handle.position.y = 0.1;
+      group.add(basket, bottom, rim, handle);
+      for (let i = 0; i < 3; i += 1) {
+        const weave = new THREE.Mesh(new THREE.TorusGeometry(0.116 - i * 0.007, 0.0025, 5, 28), new THREE.MeshStandardMaterial({ color: 0xd9ad70, roughness: 0.8 }));
+        weave.rotation.x = Math.PI / 2;
+        weave.position.y = 0.025 + i * 0.028;
+        group.add(weave);
+      }
+      const apples = [[-0.045, 0.12, 0.02, 0xb4332a], [0.04, 0.125, -0.02, 0x8fae3e], [0.0, 0.115, 0.045, 0xc8322a]];
+      apples.forEach(([x, y, z, c]) => {
+        const a = appleMesh(c, 0.036);
+        a.position.set(x, y, z);
+        group.add(a);
+      });
+      [[-0.02, 0.3], [0.05, -0.25]].forEach(([x, tilt]) => {
+        const c = carrotMesh(0.1);
+        c.position.set(x, 0.12, -0.03);
+        c.rotation.z = tilt;
+        c.rotation.x = -0.3;
+        group.add(c);
+      });
     } else {
       const token = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.08), mat(0xb0894f));
       token.position.y = 0.05;
       group.add(token);
     }
-    return group;
+    return shadowize(group);
   }
 
   function bridleHook() {
@@ -1092,30 +1475,76 @@ export function createWorld(canvas, hooks = {}) {
     return hook;
   }
 
+  function buckleMesh(w = 0.026, h = 0.02) {
+    const g = new THREE.Group();
+    const frame = new THREE.Mesh(new THREE.TorusGeometry(w / 2, 0.0032, 6, 4), polishedBrass);
+    frame.rotation.z = Math.PI / 4;
+    frame.scale.set(1, h / w, 1);
+    const tongue = new THREE.Mesh(new THREE.BoxGeometry(0.0028, h * 0.9, 0.0028), polishedBrass);
+    g.add(frame, tongue);
+    return g;
+  }
+
   function hangingHalter(itemId) {
     const group = new THREE.Group();
-    const color = itemId === "nylon-halter" ? 0x3d5c78 : itemId === "rope-halter" ? 0xcbb892 : 0x5a3420;
-    const strap = mat(color, { roughness: itemId === "rope-halter" ? 0.92 : 0.64 });
-    const crown = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.013, 6, 14, Math.PI), strap);
+    const isRope = itemId === "rope-halter";
+    const color = itemId === "nylon-halter" ? 0x2f4a3a : isRope ? 0xcbb892 : 0x5a3420;
+    const strap = isRope
+      ? new THREE.MeshStandardMaterial({ color, roughness: 0.92 })
+      : itemId === "nylon-halter"
+        ? new THREE.MeshStandardMaterial({ color, roughness: 0.6 })
+        : leatherMat(color);
+    const r = isRope ? 0.011 : 0.012;
+    const crown = new THREE.Mesh(new THREE.TorusGeometry(0.058, r, 8, 18, Math.PI), strap);
     crown.rotation.z = Math.PI;
     crown.position.set(0, -0.03, 0.08);
-    const cheekL = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.17, 0.014), strap);
+    const cheekL = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.17, 0.012), strap);
     cheekL.position.set(-0.055, -0.14, 0.08);
     const cheekR = cheekL.clone();
     cheekR.position.x = 0.055;
-    const nose = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.012, 6, 14), strap);
+    const nose = new THREE.Mesh(new THREE.TorusGeometry(0.06, r, 8, 20), strap);
     nose.rotation.x = Math.PI / 2.4;
     nose.position.set(0, -0.23, 0.09);
-    const throat = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.01, 6, 12, Math.PI), strap);
+    const throat = new THREE.Mesh(new THREE.TorusGeometry(0.046, r * 0.85, 8, 16, Math.PI), strap);
     throat.rotation.x = Math.PI;
     throat.position.set(0, -0.11, 0.07);
     group.add(crown, cheekL, cheekR, nose, throat);
+    // brass buckles at the crown and cheek joints, plus brass rings at the noseband
+    [[-0.058, -0.045], [0.058, -0.045]].forEach(([x, y]) => {
+      const b = buckleMesh();
+      b.position.set(x, y, 0.092);
+      group.add(b);
+    });
+    [-1, 1].forEach((side) => {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.012, 0.003, 8, 16), polishedBrass);
+      ring.position.set(side * 0.058, -0.215, 0.1);
+      group.add(ring);
+    });
+    const chinRing = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.0032, 8, 18), polishedBrass);
+    chinRing.position.set(0, -0.285, 0.1);
+    group.add(chinRing);
+    const leadClip = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.03, 8), polishedBrass);
+    leadClip.position.set(0, -0.31, 0.1);
+    group.add(leadClip);
     if (itemId === "leather-halter") {
-      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.028, 0.01), brassMat);
-      plate.position.set(0, -0.21, 0.145);
-      group.add(plate);
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.026, 0.006), polishedBrass);
+      plate.position.set(0, -0.215, 0.152);
+      const plateEdge = new THREE.Mesh(new THREE.BoxGeometry(0.066, 0.031, 0.003), new THREE.MeshStandardMaterial({ color: 0x8a6420, roughness: 0.35, metalness: 0.8 }));
+      plateEdge.position.set(0, -0.215, 0.149);
+      // engraved name line
+      const line = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.003, 0.002), new THREE.MeshStandardMaterial({ color: 0x5a3e12, roughness: 0.5, metalness: 0.6 }));
+      line.position.set(0, -0.215, 0.156);
+      // stitched edges on the cheek pieces
+      [-0.055, 0.055].forEach((x) => {
+        [-0.007, 0.007].forEach((dx) => {
+          const seam = new THREE.Mesh(new THREE.BoxGeometry(0.0018, 0.15, 0.002), new THREE.MeshStandardMaterial({ color: 0xe2c48e, roughness: 0.8 }));
+          seam.position.set(x + dx, -0.14, 0.087);
+          group.add(seam);
+        });
+      });
+      group.add(plateEdge, plate, line);
     }
-    return group;
+    return shadowize(group);
   }
 
   function hangingTreatBall() {
@@ -1189,15 +1618,44 @@ export function createWorld(canvas, hooks = {}) {
     ];
   }
 
+  // Ribbons hang in a tidy row directly underneath the brass nameplate (rosette at top, tails down),
+  // on barn stall doors and on outdoor paddock / pasture posts alike.
+  function nameplateBottom(memorial) {
+    if (memorial.location !== "barn") return { bottom: 0.86 - 0.13, z: 0.215, width: 0.9 };
+    const style = DOOR_STYLES[memorial.doorStyle] || DOOR_STYLES["classic-oak"];
+    const plateY = style.kind === "xbrace" ? 0.92 : 0.7;
+    return { bottom: plateY - 0.17, z: 0.15, width: 0.98 };
+  }
+
+  function addNameplateRibbons(parent, memorial, ribbons) {
+    if (!ribbons.length) return;
+    const { bottom, z, width } = nameplateBottom(memorial);
+    const shown = ribbons.slice(0, 8);
+    const perRow = Math.min(4, shown.length);
+    const spacing = Math.min(0.21, (width - 0.1) / Math.max(1, perRow));
+    const scale = Math.min(1, spacing / 0.17);
+    shown.forEach((gift, index) => {
+      const row = Math.floor(index / perRow);
+      const col = index % perRow;
+      const count = Math.min(perRow, shown.length - row * perRow);
+      const ribbon = showRibbon(gift.itemId, scale);
+      ribbon.position.set((col - (count - 1) / 2) * spacing, bottom - 0.025 - row * 0.3 * scale, z + row * 0.012);
+      ribbon.userData.ribbon = gift.itemId;
+      parent.add(ribbon);
+    });
+  }
+
   function addShopAccents(parent, memorial) {
     // Frame upgrades change the portrait frame itself; they are not placed as stall accents.
     const gifts = [...(memorial.gifts || [])].filter((gift) => !frameItem(gift.itemId) && !memoryVideoItem(gift.itemId)).sort((a, b) =>
       String(a.createdAt || "").localeCompare(String(b.createdAt || ""))
     );
     const hanging = gifts.filter((gift) => isHangingItem(gift.itemId));
-    const floor = gifts.filter((gift) => !isHangingItem(gift.itemId) && !plushItem(gift.itemId)).slice(0, 8);
+    const ribbons = gifts.filter((gift) => isRibbonItem(gift.itemId));
+    const floor = gifts.filter((gift) => !isHangingItem(gift.itemId) && !plushItem(gift.itemId) && !isRibbonItem(gift.itemId)).slice(0, 8);
     const plushies = gifts.filter((gift) => plushItem(gift.itemId)).slice(0, 6);
     const slots = hangSlots(memorial.location, memorial.doorStyle);
+    addNameplateRibbons(parent, memorial, ribbons);
     hanging.slice(0, slots.length).forEach((gift, index) => {
       const accent = hangingAccent(gift.itemId);
       const slot = slots[index];

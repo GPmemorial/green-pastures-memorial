@@ -1,7 +1,7 @@
 import Stripe from "stripe";
 import { get, run } from "./sql.js";
 import { addVideoSlot, applyFrameUpgrade, getMemorial, id, nowIso } from "./db.js";
-import { MAX_EXTRA_PHOTOS, frameItem, isValidFrameColor, memoryVideoItem, photoPack, shopItem } from "../shared/shop.js";
+import { MAX_EXTRA_PHOTOS, frameItem, isValidFrameColor, memorialNoteItem, memoryVideoItem, photoPack, shopItem } from "../shared/shop.js";
 
 const stripeSecret = process.env.STRIPE_SECRET_KEY || "";
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET || "";
@@ -51,6 +51,15 @@ export async function fulfillPaidOrder(order) {
     if (order.kind === "gift") {
       const item = shopItem(order.item_id);
       if (!item) throw new Error("That shop item is no longer available.");
+      if (memorialNoteItem(item.id)) {
+        const existingNote = await get(`SELECT id FROM memorial_notes WHERE id = ?`, [`note_${order.id}`]);
+        if (!existingNote) {
+          await run(
+            `INSERT INTO memorial_notes (id, horse_id, author_name, message, created_at) VALUES (?, ?, ?, ?, ?)`,
+            [`note_${order.id}`, order.memorial_id, order.gifter_name || "A friend", order.note_message || "", nowIso()]
+          );
+        }
+      } else {
       const existing = await get(`SELECT id FROM gifts WHERE id = ?`, [`gift_${order.id}`]);
       if (!existing) {
         await run(
@@ -62,6 +71,7 @@ export async function fulfillPaidOrder(order) {
       const frame = frameItem(item.id);
       if (frame) await applyFrameUpgrade(order.memorial_id, frame.frameStyle, order.frame_color || null);
       if (memoryVideoItem(item.id) && !existing) await addVideoSlot(order.memorial_id);
+      }
     } else if (order.kind === "photo_pack") {
       const memorial = await getMemorial(order.memorial_id);
       const pack = photoPack(order.item_id);
@@ -126,7 +136,7 @@ export async function fulfillSession(sessionId) {
   };
 }
 
-export async function createCheckoutSession(req, { memorial, kind, itemId, gifterName, frameColor = null }) {
+export async function createCheckoutSession(req, { memorial, kind, itemId, gifterName, frameColor = null, noteMessage = null }) {
   if (!stripe) throw new Error("Stripe is not connected.");
   const catalogItem = kind === "gift" ? shopItem(itemId) : photoPack(itemId);
   if (!catalogItem) throw new Error(kind === "gift" ? "Please choose an item from the shop." : "Please choose a photo pack.");
@@ -188,6 +198,9 @@ export async function createCheckoutSession(req, { memorial, kind, itemId, gifte
       frameColor && isValidFrameColor(frameColor) ? frameColor : null,
     ]
   );
+  if (noteMessage) {
+    await run(`UPDATE checkout_orders SET note_message = ? WHERE id = ?`, [String(noteMessage).slice(0, 500), orderId]);
+  }
 
   return session;
 }

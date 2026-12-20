@@ -7,7 +7,28 @@ export const SHOP_CATEGORIES = [
   { id: "frames", label: "Portrait Frames" },
   { id: "media", label: "Extra Photos & Videos" },
   { id: "plushies", label: "Plush Horses" },
+  { id: "notes", label: "Memorial Notes" },
 ];
+
+// $1.99 Memorial Note: a signed tribute note kept in the horse's Memorial Notes keepsake section.
+export const MEMORIAL_NOTE = {
+  id: "memorial-note",
+  category: "notes",
+  name: "Leave a Memorial Note",
+  priceCents: 199,
+  blurb: "Write a signed tribute note on elegant stationery, kept in their Memorial Notes keepsake section for everyone who visits.",
+};
+export const MAX_NOTE_CHARS = 500;
+
+export function memorialNoteItem(itemId) {
+  return itemId === MEMORIAL_NOTE.id ? MEMORIAL_NOTE : null;
+}
+
+export const RIBBON_ITEM_IDS = ["blue-ribbon", "grand-champion", "reserve-champion"];
+
+export function isRibbonItem(itemId) {
+  return RIBBON_ITEM_IDS.includes(itemId);
+}
 
 // Memory Video: one short phone clip in the memorial's photo & memory gallery, per purchase.
 export const MEMORY_VIDEO = {
@@ -280,7 +301,7 @@ export const PHOTO_PACKS = [
 export const MAX_EXTRA_PHOTOS = 6;
 
 export function shopItem(itemId) {
-  return SHOP_ITEMS.find((item) => item.id === itemId) || frameItem(itemId) || memoryVideoItem(itemId) || plushItem(itemId);
+  return SHOP_ITEMS.find((item) => item.id === itemId) || frameItem(itemId) || memoryVideoItem(itemId) || plushItem(itemId) || memorialNoteItem(itemId);
 }
 
 export function photoPack(packId) {

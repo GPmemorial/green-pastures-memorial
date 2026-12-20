@@ -140,6 +140,20 @@ export async function initSchema() {
     ");" +
     "CREATE INDEX IF NOT EXISTS idx_memorial_videos ON memorial_videos(memorial_id);"
   );
+
+  // $1.99 Memorial Note keepsakes (signed tribute notes for each horse).
+  await exec(
+    "CREATE TABLE IF NOT EXISTS memorial_notes (" +
+      "id TEXT PRIMARY KEY," +
+      "horse_id TEXT NOT NULL," +
+      "author_name TEXT NOT NULL DEFAULT 'A friend'," +
+      "message TEXT NOT NULL," +
+      "created_at TEXT NOT NULL," +
+      "FOREIGN KEY (horse_id) REFERENCES memorials(id)" +
+    ");" +
+    "CREATE INDEX IF NOT EXISTS idx_memorial_notes_horse ON memorial_notes(horse_id);"
+  );
+  await ensureColumn("checkout_orders", "note_message", "note_message TEXT");
 }
 
 async function videosFor(memorialId) {
@@ -243,11 +257,19 @@ export async function serializeMemorial(row, { detail = false } = {}) {
     extraPhotos: await extraPhotosFor(row.id),
     videoLimit: Number(row.video_limit || 0),
     videos: await videosFor(row.id),
+    memorialNoteCount: Number(
+      (await get(`SELECT COUNT(*) AS n FROM memorial_notes WHERE horse_id = ?`, [row.id]))?.n || 0
+    ),
     guestbookCount: Number(
       (await get(`SELECT COUNT(*) AS n FROM guestbook WHERE memorial_id = ?`, [row.id])).n
     ),
   };
   if (detail) {
+    memorial.memorialNotes = await all(
+      `SELECT id, author_name AS "authorName", message, created_at AS "createdAt"
+       FROM memorial_notes WHERE horse_id = ? ORDER BY created_at DESC`,
+      [row.id]
+    );
     memorial.guestbook = await all(
       `SELECT id, display_name AS "displayName", message, created_at AS "createdAt"
        FROM guestbook WHERE memorial_id = ? ORDER BY created_at DESC`,
@@ -308,6 +330,7 @@ export async function purgeExpiredRemovals() {
     await run(`DELETE FROM memorial_videos WHERE memorial_id = ?`, [row.id]);
     await run(`DELETE FROM tributes WHERE memorial_id = ?`, [row.id]);
     await run(`DELETE FROM guestbook WHERE memorial_id = ?`, [row.id]);
+    await run(`DELETE FROM memorial_notes WHERE horse_id = ?`, [row.id]);
     await run(`DELETE FROM memorials WHERE id = ?`, [row.id]);
     row.photoPaths = [row.photo_path, ...photos.map((photo) => photo.photo_path)].filter(Boolean);
   }

@@ -1,4 +1,5 @@
 import "./styles.css";
+import "./boutique.css";
 import { createWorld } from "./scene/world.js";
 import { createUI } from "./ui.js";
 

@@ -46,6 +46,9 @@ import {
   FRAME_SWATCHES,
   isValidFrameColor,
   MEMORY_VIDEO,
+  MEMORIAL_NOTE,
+  memorialNoteItem,
+  MAX_NOTE_CHARS,
   memoryVideoItem,
   MAX_MEMORY_VIDEOS,
   MAX_VIDEO_BYTES,
@@ -215,6 +218,7 @@ app.get("/api/shop", (_req, res) => {
     photoPacks: PHOTO_PACKS,
     memoryVideo: MEMORY_VIDEO,
     plushies: PLUSH_ITEMS,
+    memorialNote: MEMORIAL_NOTE,
   });
 });
 
@@ -319,6 +323,12 @@ app.post("/api/memorials/:id/gifts", async (req, res) => {
     res.status(409).json({ error: "This memorial already has the most Memory Videos it can hold." });
     return;
   }
+  const isNote = Boolean(memorialNoteItem(item.id));
+  const noteMessage = isNote ? cleanMultiline(req.body.noteMessage ?? req.body.message, MAX_NOTE_CHARS) : null;
+  if (isNote && !noteMessage) {
+    res.status(400).json({ error: "Please write a few words for your memorial note." });
+    return;
+  }
   let frameColor = null;
   if (frame?.customColor) {
     frameColor = String(req.body.frameColor ?? "").trim().toLowerCase();
@@ -334,15 +344,23 @@ app.post("/api/memorials/:id/gifts", async (req, res) => {
       itemId: item.id,
       gifterName,
       frameColor,
+      noteMessage,
     });
     res.status(201).json({ preview: false, checkoutUrl: session.url });
     return;
   }
+  if (isNote) {
+    await run(
+      `INSERT INTO memorial_notes (id, horse_id, author_name, message, created_at) VALUES (?, ?, ?, ?, ?)`,
+      [id("note"), memorial.id, gifterName, noteMessage, nowIso()]
+    );
+  } else {
   await run(
     `INSERT INTO gifts (id, memorial_id, item_id, gifter_name, price_cents, created_at)
      VALUES (?, ?, ?, ?, ?, ?)`,
     [id("gift"), memorial.id, item.id, gifterName, item.priceCents, nowIso()]
   );
+  }
   if (frame) await applyFrameUpgrade(memorial.id, frame.frameStyle, frameColor);
   if (memoryVideoItem(item.id)) await addVideoSlot(memorial.id);
   res.status(201).json({

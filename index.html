@@ -201,7 +201,7 @@
         </div>
       </div>
 
-      <div class="modal" id="shop-modal" hidden>
+      <div class="modal boutique-shop" id="shop-modal" hidden>
         <div class="modal-card" role="dialog" aria-labelledby="shop-title">
           <div class="drawer-head">
             <h2 id="shop-title">Tack & Tribute Shop</h2>
@@ -212,10 +212,14 @@
           <div class="shop-tabs" id="shop-tabs"></div>
           <div class="shop-grid" id="shop-grid"></div>
           <form id="shop-checkout" hidden>
+            <div class="checkout-art" id="checkout-art" aria-hidden="true"></div>
             <h3 id="checkout-item"></h3>
             <p id="checkout-price" class="meta"></p>
             <label>Your name
               <input name="gifterName" maxlength="40" placeholder="A friend" />
+            </label>
+            <label id="note-message-field" hidden>Your memorial note
+              <textarea name="noteMessage" maxlength="500" rows="5" placeholder="Share a favorite memory, or a few loving words…"></textarea>
             </label>
             <p class="form-error" id="shop-error" hidden></p>
             <button type="submit" class="solid-btn wide">Place this gift</button>

@@ -1,0 +1,468 @@
+// Bespoke boutique illustrations for every Tack & Tribute Shop item (inline SVG, no emojis).
+
+let uid = 0;
+
+function defs(k) {
+  return '<defs>' +
+    '<linearGradient id="' + k + 'leather" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a5430"/><stop offset=".45" stop-color="#64391f"/><stop offset="1" stop-color="#3e2213"/></linearGradient>' +
+    '<linearGradient id="' + k + 'leatherD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a3824"/><stop offset=".5" stop-color="#3b2316"/><stop offset="1" stop-color="#22130b"/></linearGradient>' +
+    '<linearGradient id="' + k + 'brass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e3a8"/><stop offset=".35" stop-color="#d4af5f"/><stop offset=".6" stop-color="#a67f35"/><stop offset="1" stop-color="#e6c97e"/></linearGradient>' +
+    '<linearGradient id="' + k + 'silver" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#dfe3e8"/><stop offset=".55" stop-color="#9aa3ad"/><stop offset=".8" stop-color="#e8ebee"/><stop offset="1" stop-color="#b4bcc5"/></linearGradient>' +
+    '<linearGradient id="' + k + 'felt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a6440"/><stop offset="1" stop-color="#5a3c24"/></linearGradient>' +
+    '<linearGradient id="' + k + 'velvet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a3a40"/><stop offset=".5" stop-color="#1d1d22"/><stop offset="1" stop-color="#0e0e11"/></linearGradient>' +
+    '<linearGradient id="' + k + 'hay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6cc7e"/><stop offset=".5" stop-color="#c9a653"/><stop offset="1" stop-color="#a3833a"/></linearGradient>' +
+    '<radialGradient id="' + k + 'apple" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#f07a5a"/><stop offset=".45" stop-color="#c8322a"/><stop offset="1" stop-color="#7c1714"/></radialGradient>' +
+    '<radialGradient id="' + k + 'green" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#d6e58a"/><stop offset=".5" stop-color="#8fae3e"/><stop offset="1" stop-color="#4f6b22"/></radialGradient>' +
+    '<radialGradient id="' + k + 'sheen" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#ffffff" stop-opacity=".55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>' +
+    '<linearGradient id="' + k + 'paper" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffdf6"/><stop offset="1" stop-color="#f3ead6"/></linearGradient>' +
+    '<linearGradient id="' + k + 'wax" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b8413a"/><stop offset=".5" stop-color="#8e2422"/><stop offset="1" stop-color="#5e1414"/></linearGradient>' +
+    '<linearGradient id="' + k + 'wicker" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8995e"/><stop offset="1" stop-color="#8a6132"/></linearGradient>' +
+    '</defs>';
+}
+
+const shadow = '<ellipse cx="80" cy="139" rx="50" ry="6" fill="#3a2414" opacity=".16"/>';
+
+function buckle(k, x, y, w = 12, h = 9) {
+  return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="2" fill="none" stroke="url(#' + k + 'brass)" stroke-width="2.2"/><line x1="' + (x + w / 2) + '" y1="' + y + '" x2="' + (x + w / 2) + '" y2="' + (y + h) + '" stroke="url(#' + k + 'brass)" stroke-width="1.4"/>';
+}
+
+function stitch(d, color = "#e9d3a4") {
+  return '<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="1" stroke-dasharray="2.2 2.2" opacity=".85"/>';
+}
+
+function leatherHalter(k) {
+  const L = 'url(#' + k + 'leather)';
+  return shadow +
+  '<path d="M52 44 C40 70 36 104 44 128" fill="none" stroke="' + L + '" stroke-width="9" stroke-linecap="round"/>' +
+  '<path d="M108 44 C120 70 124 104 116 128" fill="none" stroke="' + L + '" stroke-width="9" stroke-linecap="round"/>' +
+  stitch("M52 44 C40 70 36 104 44 128") + stitch("M108 44 C120 70 124 104 116 128") +
+  '<path d="M44 28 C58 50 102 50 116 28" fill="none" stroke="' + L + '" stroke-width="9" stroke-linecap="round"/>' +
+  '<path d="M44 80 C36 108 124 108 116 80" fill="none" stroke="' + L + '" stroke-width="10" stroke-linecap="round"/>' +
+  stitch("M42 84 C40 110 120 110 118 84") +
+  '<path d="M48 62 C60 74 100 74 112 62" fill="none" stroke="' + L + '" stroke-width="7" stroke-linecap="round"/>' +
+  buckle(k, 38, 40) + buckle(k, 110, 40) +
+  '<circle cx="45" cy="80" r="4.5" fill="none" stroke="url(#' + k + 'brass)" stroke-width="2.4"/>' +
+  '<circle cx="115" cy="80" r="4.5" fill="none" stroke="url(#' + k + 'brass)" stroke-width="2.4"/>' +
+  '<rect x="64" y="88" width="32" height="12" rx="2" fill="url(#' + k + 'brass)" stroke="#7a5a22" stroke-width=".8"/>' +
+  '<path d="M69 95 h22" stroke="#6b4a1c" stroke-width="1.4" stroke-linecap="round"/>' +
+  '<circle cx="67" cy="94" r="1" fill="#6b4a1c"/><circle cx="93" cy="94" r="1" fill="#6b4a1c"/>' +
+  '<path d="M80 110 C80 124 92 124 92 136" fill="none" stroke="#cbb487" stroke-width="4" stroke-linecap="round"/>';
+}
+
+function ropeHalter(k) {
+  const rope = (d, w = 6) => '<path d="' + d + '" fill="none" stroke="#d9c69c" stroke-width="' + w + '" stroke-linecap="round"/><path d="' + d + '" fill="none" stroke="#a88c5a" stroke-width="' + w + '" stroke-dasharray="2 3.4" opacity=".7"/>';
+  return shadow +
+  rope("M52 44 C40 70 36 104 44 128") + rope("M108 44 C120 70 124 104 116 128") +
+  rope("M44 28 C58 50 102 50 116 28") +
+  rope("M44 80 C36 108 124 108 116 80", 7) +
+  rope("M48 62 C60 74 100 74 112 62", 5) +
+  '<circle cx="45" cy="80" r="5" fill="none" stroke="#e6d6ae" stroke-width="3"/>' +
+  '<circle cx="115" cy="80" r="5" fill="none" stroke="#e6d6ae" stroke-width="3"/>' +
+  '<path d="M80 110 C76 122 84 128 80 138" fill="none" stroke="#d9c69c" stroke-width="5" stroke-linecap="round"/>' +
+  '<path d="M74 112 q6 4 12 0" fill="none" stroke="#8e7244" stroke-width="3"/>';
+}
+
+function nylonHalter(k) {
+  const band = (d, w = 9) => '<path d="' + d + '" fill="none" stroke="#2f4a3a" stroke-width="' + w + '" stroke-linecap="round"/><path d="' + d + '" fill="none" stroke="#4f7359" stroke-width="' + (w - 5) + '" stroke-linecap="round" opacity=".8"/>';
+  return shadow +
+  band("M52 44 C40 70 36 104 44 128") + band("M108 44 C120 70 124 104 116 128") +
+  band("M44 28 C58 50 102 50 116 28") +
+  band("M44 80 C36 108 124 108 116 80", 10) +
+  band("M48 62 C60 74 100 74 112 62", 7) +
+  buckle(k, 38, 40) + buckle(k, 110, 40) +
+  '<rect x="40" y="76" width="9" height="8" rx="1.5" fill="none" stroke="url(#' + k + 'brass)" stroke-width="2"/>' +
+  '<rect x="111" y="76" width="9" height="8" rx="1.5" fill="none" stroke="url(#' + k + 'brass)" stroke-width="2"/>' +
+  '<path d="M80 110 l0 22" stroke="#c9b58a" stroke-width="4" stroke-linecap="round"/>' +
+  '<circle cx="80" cy="136" r="4" fill="none" stroke="url(#' + k + 'brass)" stroke-width="2"/>';
+}
+
+function coil(cx, cy, rx, ry, color, dark, turns = 4) {
+  let out = "";
+  for (let i = 0; i < turns; i += 1) {
+    out += '<ellipse cx="' + cx + '" cy="' + (cy + i * 5) + '" rx="' + (rx - i * 2) + '" ry="' + (ry - i) + '" fill="none" stroke="' + color + '" stroke-width="6"/>';
+    out += '<ellipse cx="' + cx + '" cy="' + (cy + i * 5) + '" rx="' + (rx - i * 2) + '" ry="' + (ry - i) + '" fill="none" stroke="' + dark + '" stroke-width="6" stroke-dasharray="2.4 3.6" opacity=".65"/>';
+  }
+  return out;
+}
+
+function leadRope(k) {
+  return shadow +
+  '<path d="M80 14 v22" stroke="#3a2417" stroke-width="3"/>' +
+  '<circle cx="80" cy="38" r="5" fill="none" stroke="url(#' + k + 'brass)" stroke-width="2.4"/>' +
+  coil(80, 62, 34, 16, "#cdb98c", "#9a7d4c") +
+  '<path d="M112 74 C124 92 116 112 104 124" fill="none" stroke="#cdb98c" stroke-width="6" stroke-linecap="round"/>' +
+  '<rect x="98" y="120" width="12" height="16" rx="3" fill="url(#' + k + 'brass)"/>' +
+  '<path d="M101 124 h6 M101 128 h6 M101 132 h6" stroke="#7a5a22" stroke-width="1"/>';
+}
+
+function lariat(k) {
+  return shadow +
+  coil(76, 58, 36, 17, "#e0cfa4", "#a98f5c", 5) +
+  '<ellipse cx="112" cy="40" rx="9" ry="7" fill="none" stroke="url(#' + k + 'brass)" stroke-width="3"/>' +
+  '<path d="M44 80 C34 98 42 118 56 128" fill="none" stroke="#e0cfa4" stroke-width="6" stroke-linecap="round"/>' +
+  '<path d="M56 128 l-4 8 M56 128 l3 8" stroke="#c9b484" stroke-width="2"/>';
+}
+
+function rosette(k, kind) {
+  const palette = {
+    "blue-ribbon": { a: "#3d6fc4", b: "#1f4287", c: "#7ea2e0", tail: "#2a55a0", center: "#f4efe2" },
+    "reserve-champion": { a: "#c4433c", b: "#86211e", c: "#e48a80", tail: "#a22e2a", center: "#f4efe2" },
+    "grand-champion": { a: "#3d6fc4", b: "#b8312c", c: "#f1efe6", tail: "#3b5fa8", center: "#fbf6e6" },
+  }[kind];
+  const cx = 80, cy = 60;
+  let pleats = "";
+  const n = 28;
+  for (let i = 0; i < n; i += 1) {
+    const a0 = (i / n) * Math.PI * 2;
+    const a1 = ((i + 1) / n) * Math.PI * 2;
+    const am = (a0 + a1) / 2;
+    const rOut = i % 2 ? 45 : 42;
+    const col = kind === "grand-champion" ? [palette.a, palette.b, palette.c][i % 3] : i % 2 ? palette.a : palette.b;
+    pleats += '<path d="M' + (cx + Math.cos(a0) * 14) + ' ' + (cy + Math.sin(a0) * 14) + ' L' + (cx + Math.cos(a0) * rOut) + ' ' + (cy + Math.sin(a0) * rOut) + ' L' + (cx + Math.cos(am) * (rOut + 4)) + ' ' + (cy + Math.sin(am) * (rOut + 4)) + ' L' + (cx + Math.cos(a1) * rOut) + ' ' + (cy + Math.sin(a1) * rOut) + ' Z" fill="' + col + '"/>';
+  }
+  let inner = "";
+  for (let i = 0; i < 18; i += 1) {
+    const a0 = (i / 18) * Math.PI * 2;
+    const a1 = ((i + 1) / 18) * Math.PI * 2;
+    const col = kind === "grand-champion" ? [palette.c, palette.a, palette.b][i % 3] : i % 2 ? palette.c : palette.a;
+    inner += '<path d="M' + cx + ' ' + cy + ' L' + (cx + Math.cos(a0) * 30) + ' ' + (cy + Math.sin(a0) * 30) + ' L' + (cx + Math.cos(a1) * 30) + ' ' + (cy + Math.sin(a1) * 30) + ' Z" fill="' + col + '" opacity=".95"/>';
+  }
+  const tail = (x, tilt, len) => '<g transform="translate(' + x + ' 92) rotate(' + tilt + ')">' +
+      '<path d="M-11 0 H11 L11 ' + len + ' L0 ' + (len - 9) + ' L-11 ' + len + ' Z" fill="' + palette.tail + '"/>' +
+      '<path d="M-11 0 H-8 V' + (len - 2.5) + ' L-11 ' + len + ' Z M8 0 H11 V' + len + ' L8 ' + (len - 2.5) + ' Z" fill="url(#' + k + 'brass)"/>' +
+      '<path d="M-4 6 V' + (len - 12) + '" stroke="#ffffff" stroke-opacity=".25" stroke-width="2"/>' +
+    '</g>';
+  return shadow +
+    tail(66, 9, 50) + tail(94, -9, 50) +
+    pleats +
+    '<circle cx="' + cx + '" cy="' + cy + '" r="31" fill="none" stroke="url(#' + k + 'brass)" stroke-width="1.6" opacity=".9"/>' +
+    inner +
+    '<circle cx="' + cx + '" cy="' + cy + '" r="15" fill="url(#' + k + 'brass)"/>' +
+    '<circle cx="' + cx + '" cy="' + cy + '" r="11.5" fill="' + palette.center + '"/>' +
+    (kind === "grand-champion"
+      ? '<path d="M73 63 L74.5 56 L78 60 L80 54 L82 60 L85.5 56 L87 63 Z" fill="#8a6420"/>'
+      : '<circle cx="' + cx + '" cy="' + cy + '" r="6" fill="none" stroke="' + palette.b + '" stroke-width="1.4"/>');
+}
+
+function westernSaddle(k) {
+  const L = 'url(#' + k + 'leather)';
+  return shadow +
+  '<path d="M22 92 C22 70 44 66 60 72 L100 72 C118 66 140 70 140 90 C140 104 124 110 112 104 L48 104 C34 110 22 104 22 92 Z" fill="' + L + '"/>' +
+  '<path d="M50 100 C44 112 52 128 70 128 L96 128 C112 128 118 112 110 100 Z" fill="url(#' + k + 'leatherD)"/>' +
+  stitch("M54 106 C52 118 60 124 70 124 L96 124 C106 124 112 116 108 106") +
+  '<path d="M52 74 C50 50 60 40 66 44 C70 36 90 36 94 44 C102 40 110 52 108 74 Z" fill="' + L + '"/>' +
+  '<path d="M62 50 C70 44 90 44 98 50 C92 66 68 66 62 50 Z" fill="#4a2a18"/>' +
+  '<path d="M72 44 C70 30 74 22 80 22 C86 22 90 30 88 44 Z" fill="' + L + '"/>' +
+  '<ellipse cx="80" cy="23" rx="12" ry="5" fill="url(#' + k + 'leatherD)"/>' +
+  '<ellipse cx="80" cy="22" rx="9" ry="3" fill="url(#' + k + 'brass)" opacity=".9"/>' +
+  '<path d="M58 84 C70 90 92 90 104 84" fill="none" stroke="#b98a4e" stroke-width="1.6" opacity=".8"/>' +
+  '<path d="M30 88 c6 -4 12 -4 18 0 M112 88 c6 -4 12 -4 18 0" fill="none" stroke="#c89a5a" stroke-width="1.4" opacity=".8"/>' +
+  '<circle cx="80" cy="80" r="3" fill="url(#' + k + 'silver)"/>' +
+  '<path d="M112 104 C118 116 112 130 116 136" fill="none" stroke="' + L + '" stroke-width="4"/>' +
+  '<circle cx="116" cy="137" r="5" fill="none" stroke="url(#' + k + 'silver)" stroke-width="2"/>';
+}
+
+function cowboyHat(k) {
+  return shadow +
+  '<path d="M14 104 C30 118 130 118 146 104 C132 96 120 98 112 94 L48 94 C40 98 28 96 14 104 Z" fill="url(#' + k + 'felt)"/>' +
+  '<path d="M46 96 C44 70 46 40 56 34 C62 44 70 46 80 46 C90 46 98 44 104 34 C114 40 116 70 114 96 Z" fill="url(#' + k + 'felt)"/>' +
+  '<path d="M80 47 C76 40 78 34 80 32 C82 34 84 40 80 47" fill="#3e2816" opacity=".6"/>' +
+  '<path d="M46 90 C60 96 100 96 114 90 L114 84 C100 90 60 90 46 84 Z" fill="#2c1c11"/>' +
+  '<rect x="76" y="84" width="8" height="9" rx="1.5" fill="none" stroke="url(#' + k + 'brass)" stroke-width="1.8"/>' +
+  '<path d="M20 106 C40 114 120 114 140 106" fill="none" stroke="#c9a36a" stroke-width="1" opacity=".6"/>';
+}
+
+function silverSpur(k) {
+  const S = 'url(#' + k + 'silver)';
+  let teeth = "";
+  for (let i = 0; i < 8; i += 1) { const a = (i / 8) * Math.PI * 2; teeth += '<circle cx="' + (80 + Math.cos(a) * 11) + '" cy="' + (26 + Math.sin(a) * 11) + '" r="2.2" fill="#eef1f4" stroke="#7d8791" stroke-width=".6"/>'; }
+  return shadow +
+  '<path d="M44 118 C30 100 32 66 56 52 C66 46 76 48 80 56" fill="none" stroke="' + S + '" stroke-width="8" stroke-linecap="round"/>' +
+  '<path d="M116 118 C130 100 128 66 104 52 C94 46 84 48 80 56" fill="none" stroke="' + S + '" stroke-width="8" stroke-linecap="round"/>' +
+  '<circle cx="44" cy="120" r="6" fill="' + S + '" stroke="#7d8791" stroke-width="1"/>' +
+  '<circle cx="116" cy="120" r="6" fill="' + S + '" stroke="#7d8791" stroke-width="1"/>' +
+  '<path d="M80 54 L80 30" stroke="' + S + '" stroke-width="7" stroke-linecap="round"/>' +
+  '<circle cx="80" cy="26" r="11" fill="' + S + '" stroke="#7d8791" stroke-width="1"/>' + teeth +
+  '<circle cx="80" cy="26" r="3" fill="#8d97a1"/>' +
+  '<path d="M50 70 c4 6 4 14 2 22" stroke="#ffffff" stroke-width="2" opacity=".7" fill="none"/>';
+}
+
+function englishSaddle(k) {
+  const L = 'url(#' + k + 'leatherD)';
+  return shadow +
+  '<path d="M26 86 C30 58 52 50 70 58 C78 62 86 62 94 56 C112 46 134 58 136 82 C128 76 118 78 112 86 C100 74 64 74 52 88 C44 80 34 80 26 86 Z" fill="' + L + '"/>' +
+  '<path d="M40 88 C44 104 52 118 62 124 L92 124 C110 122 122 108 124 90 C110 98 54 98 40 88 Z" fill="url(#' + k + 'leather)"/>' +
+  '<path d="M60 124 C60 134 70 138 78 134 L82 126" fill="none" stroke="' + L + '" stroke-width="5" stroke-linecap="round"/>' +
+  stitch("M46 96 C60 104 104 104 120 96", "#b08a5a") +
+  '<path d="M56 70 C66 66 76 68 80 72" stroke="#ffffff" stroke-opacity=".18" stroke-width="3" fill="none"/>' +
+  '<path d="M92 110 l0 18" stroke="#5a3a24" stroke-width="3"/>' +
+  '<rect x="87" y="126" width="10" height="8" rx="1.5" fill="none" stroke="url(#' + k + 'brass)" stroke-width="1.6"/>';
+}
+
+function huntCap(k) {
+  return shadow +
+  '<path d="M30 96 C30 54 52 34 80 34 C108 34 130 54 130 96 Z" fill="url(#' + k + 'velvet)"/>' +
+  '<path d="M22 96 C40 90 120 90 138 98 C140 106 130 110 118 108 L42 108 C30 110 20 104 22 96 Z" fill="#141418"/>' +
+  '<path d="M80 34 L80 92" stroke="#4a4a52" stroke-width="1.4"/>' +
+  '<path d="M56 40 C50 56 48 74 50 92 M104 40 C110 56 112 74 110 92" stroke="#3a3a42" stroke-width="1.2" fill="none"/>' +
+  '<circle cx="80" cy="36" r="4" fill="url(#' + k + 'brass)"/>' +
+  '<path d="M40 100 C64 96 100 96 122 100" stroke="#2a2a30" stroke-width="1" fill="none"/>' +
+  '<path d="M44 110 C60 128 100 128 116 110" fill="none" stroke="#2a221c" stroke-width="2.4"/>';
+}
+
+function bridle(k) {
+  const L = 'url(#' + k + 'leatherD)';
+  return shadow +
+  '<path d="M80 16 c-8 0 -10 8 -4 12" fill="none" stroke="url(#' + k + 'brass)" stroke-width="3"/>' +
+  '<path d="M56 30 C40 40 36 70 42 96" fill="none" stroke="' + L + '" stroke-width="6" stroke-linecap="round"/>' +
+  '<path d="M104 30 C120 40 124 70 118 96" fill="none" stroke="' + L + '" stroke-width="6" stroke-linecap="round"/>' +
+  '<path d="M50 30 C64 40 96 40 110 30" fill="none" stroke="' + L + '" stroke-width="7" stroke-linecap="round"/>' +
+  '<path d="M44 70 C60 78 100 78 116 70" fill="none" stroke="' + L + '" stroke-width="6" stroke-linecap="round"/>' +
+  '<path d="M42 96 C50 112 110 112 118 96" fill="none" stroke="' + L + '" stroke-width="6" stroke-linecap="round"/>' +
+  stitch("M56 30 C40 40 36 70 42 96", "#c9a878") + stitch("M104 30 C120 40 124 70 118 96", "#c9a878") +
+  buckle(k, 44, 52, 9, 7) + buckle(k, 107, 52, 9, 7) +
+  '<circle cx="44" cy="98" r="7" fill="none" stroke="url(#' + k + 'brass)" stroke-width="2.6"/>' +
+  '<circle cx="116" cy="98" r="7" fill="none" stroke="url(#' + k + 'brass)" stroke-width="2.6"/>' +
+  '<path d="M50 104 C60 112 100 112 110 104" fill="none" stroke="url(#' + k + 'brass)" stroke-width="3.4"/>' +
+  '<path d="M44 105 C34 118 40 134 52 136 C60 138 62 128 56 124" fill="none" stroke="' + L + '" stroke-width="3.5"/>' +
+  '<path d="M116 105 C126 118 120 134 108 136 C100 138 98 128 104 124" fill="none" stroke="' + L + '" stroke-width="3.5"/>';
+}
+
+function showJump(k) {
+  return shadow +
+  '<rect x="34" y="30" width="8" height="106" rx="2" fill="#f7f3ea" stroke="#cfc6b4" stroke-width=".8"/>' +
+  '<rect x="118" y="30" width="8" height="106" rx="2" fill="#f7f3ea" stroke="#cfc6b4" stroke-width=".8"/>' +
+  [44, 58, 72, 86, 100, 114].map((y, i) => '<rect x="34" y="' + y + '" width="8" height="6" fill="' + (i % 2 ? "#f7f3ea" : "#2f4f3a") + '"/><rect x="118" y="' + y + '" width="8" height="6" fill="' + (i % 2 ? "#2f4f3a" : "#f7f3ea") + '"/>').join("") +
+  '<path d="M28 136 h20 M112 136 h20" stroke="#3a2a1c" stroke-width="4" stroke-linecap="round"/>' +
+  '<rect x="30" y="66" width="16" height="4" rx="1" fill="url(#' + k + 'brass)"/>' +
+  '<rect x="114" y="66" width="16" height="4" rx="1" fill="url(#' + k + 'brass)"/>' +
+  '<rect x="42" y="64" width="76" height="8" rx="4" fill="#f7f3ea"/>' +
+  [50, 66, 82, 98].map((x) => '<rect x="' + x + '" y="64" width="8" height="8" fill="#a8322c"/>').join("") +
+  '<rect x="30" y="96" width="16" height="4" rx="1" fill="url(#' + k + 'brass)"/>' +
+  '<rect x="114" y="96" width="16" height="4" rx="1" fill="url(#' + k + 'brass)"/>' +
+  '<rect x="42" y="94" width="76" height="8" rx="4" fill="#2f4f3a"/>' +
+  [58, 74, 90].map((x) => '<rect x="' + x + '" y="94" width="8" height="8" fill="#f7f3ea"/>').join("") +
+  '<path d="M24 136 C30 128 40 128 44 136 M116 136 C122 128 132 128 138 136" fill="#4f7338" opacity=".8"/>';
+}
+
+function peppermintTin(k) {
+  return shadow +
+  '<rect x="36" y="60" width="88" height="70" rx="10" fill="#f4efe4" stroke="#b9ad98" stroke-width="1"/>' +
+  '<rect x="36" y="52" width="88" height="18" rx="6" fill="url(#' + k + 'brass)"/>' +
+  [0, 1, 2, 3, 4].map((i) => '<rect x="' + (44 + i * 16) + '" y="70" width="8" height="60" fill="#b8342e" opacity=".9"/>').join("") +
+  '<rect x="50" y="84" width="60" height="30" rx="4" fill="#fbf7ee" stroke="url(#' + k + 'brass)" stroke-width="1.6"/>' +
+  '<text x="80" y="97" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-size="9" fill="#7a2a24" font-style="italic">Peppermint</text>' +
+  '<text x="80" y="108" text-anchor="middle" font-family="Nunito Sans, sans-serif" font-size="6" fill="#7a5a22" letter-spacing="1.5">TREATS</text>' +
+  '<g transform="translate(118 118)"><circle r="12" fill="#fbf7ee" stroke="#d8cdbd"/><path d="M0 -12 A12 12 0 0 1 10 6 L0 0 Z M0 12 A12 12 0 0 1 -10 -6 L0 0 Z M12 0 A12 12 0 0 1 -6 10 L0 0 Z M-12 0 A12 12 0 0 1 6 -10 L0 0 Z" fill="#c8382f"/></g>';
+}
+
+function sugarCubes(k) {
+  const cube = (x, y, s = 22) => '<g>' +
+    '<path d="M' + x + ' ' + y + ' l' + s * 0.55 + ' ' + (-s * 0.3) + ' l' + s * 0.55 + ' ' + s * 0.3 + ' l' + (-s * 0.55) + ' ' + s * 0.3 + ' Z" fill="#ffffff"/>' +
+    '<path d="M' + x + ' ' + y + ' l' + s * 0.55 + ' ' + s * 0.3 + ' l0 ' + s * 0.62 + ' l' + (-s * 0.55) + ' ' + (-s * 0.3) + ' Z" fill="#efe9dc"/>' +
+    '<path d="M' + (x + s * 1.1) + ' ' + y + ' l' + (-s * 0.55) + ' ' + s * 0.3 + ' l0 ' + s * 0.62 + ' l' + s * 0.55 + ' ' + (-s * 0.3) + ' Z" fill="#e2dbcc"/>' +
+  '</g>';
+  return shadow +
+  '<ellipse cx="80" cy="124" rx="52" ry="12" fill="#e9e3d6" stroke="url(#' + k + 'brass)" stroke-width="2"/>' +
+  '<ellipse cx="80" cy="120" rx="42" ry="8" fill="#f8f5ee"/>' +
+  cube(40, 104) + cube(70, 108) + cube(98, 102) +
+  cube(56, 86) + cube(84, 84) +
+  cube(70, 64);
+}
+
+function treatBasket(k) {
+  return shadow +
+  '<path d="M46 70 C46 30 114 30 114 70" fill="none" stroke="url(#' + k + 'wicker)" stroke-width="6"/>' +
+  '<path d="M48 70 C48 36 112 36 112 70" fill="none" stroke="#e0bb80" stroke-width="1.4" stroke-dasharray="3 3"/>' +
+  '<circle cx="60" cy="70" r="15" fill="url(#' + k + 'apple)"/>' +
+  '<circle cx="100" cy="68" r="16" fill="url(#' + k + 'green)"/>' +
+  '<circle cx="80" cy="62" r="15" fill="url(#' + k + 'apple)"/>' +
+  '<path d="M80 48 c0 -5 2 -8 5 -10" stroke="#5a3a1c" stroke-width="2" fill="none"/>' +
+  '<path d="M84 40 c6 -4 10 -2 11 1 c-4 3 -8 2 -11 -1Z" fill="#5f8434"/>' +
+  '<path d="M60 56 c0 -4 1 -6 3 -8" stroke="#5a3a1c" stroke-width="2"/>' +
+  '<g transform="translate(112 44) rotate(28)"><path d="M0 0 L8 44 L-8 44 Z" fill="#e8802a"/><path d="M-3 8 L-1 40" stroke="#f4a85a" stroke-width="1.4"/><path d="M-6 0 C-10 -10 -4 -16 -2 -8 C0 -18 6 -16 4 -8 C10 -12 10 -4 6 0Z" fill="#4f8334"/></g>' +
+  '<g transform="translate(50 46) rotate(-24)"><path d="M0 0 L7 40 L-7 40 Z" fill="#e8802a"/><path d="M-5 0 C-9 -10 -3 -14 -1 -7 C1 -16 6 -14 4 -7 C9 -11 9 -3 5 0Z" fill="#4f8334"/></g>' +
+  '<path d="M34 76 L126 76 L116 132 L44 132 Z" fill="url(#' + k + 'wicker)"/>' +
+  [86, 96, 106, 116, 126].map((y) => '<path d="M' + (36 + (y - 76) * 0.18) + ' ' + y + ' L' + (124 - (y - 76) * 0.18) + ' ' + y + '" stroke="#6e4a24" stroke-width="1.2" opacity=".55"/>').join("") +
+  [50, 62, 74, 86, 98, 110].map((x) => '<path d="M' + x + ' 78 L' + (x + (x - 80) * 0.12) + ' 130" stroke="#e2bd84" stroke-width="1.2" opacity=".6"/>').join("") +
+  '<rect x="32" y="72" width="96" height="8" rx="3" fill="#b98a4e"/>';
+}
+
+function cookieJar(k) {
+  return shadow +
+  '<path d="M44 62 C36 70 36 118 46 130 L114 130 C124 118 124 70 116 62 Z" fill="#efe2c6" stroke="#c9b48c" stroke-width="1"/>' +
+  '<path d="M48 66 C44 80 44 112 50 124" stroke="#ffffff" stroke-width="4" opacity=".6" fill="none"/>' +
+  '<rect x="40" y="56" width="80" height="10" rx="3" fill="#d8c49c"/>' +
+  '<ellipse cx="80" cy="54" rx="42" ry="8" fill="#9a6a3c"/>' +
+  '<ellipse cx="80" cy="52" rx="42" ry="8" fill="#b5824c"/>' +
+  '<circle cx="80" cy="44" r="6" fill="#8a5a30"/>' +
+  [[62, 92], [86, 86], [74, 108], [98, 106]].map(([x, y]) => '<g transform="translate(' + x + ' ' + y + ')"><circle r="9" fill="#c99155"/><circle cx="-3" cy="-2" r="1.6" fill="#5a3418"/><circle cx="3" cy="2" r="1.6" fill="#5a3418"/><circle cx="1" cy="-4" r="1.4" fill="#5a3418"/></g>').join("");
+}
+
+function hayBale(k) {
+  let strands = "";
+  for (let i = 0; i < 26; i += 1) {
+    const y = 62 + (i * 67) / 26;
+    const x1 = 30 + ((i * 37) % 20);
+    strands += '<path d="M' + x1 + ' ' + y.toFixed(1) + ' q ' + (20 + (i % 5) * 6) + ' ' + (i % 2 ? -2 : 2) + ' ' + (60 + (i % 7) * 5) + ' 0" stroke="' + (i % 3 ? "#b8923f" : "#f0dc96") + '" stroke-width="1" fill="none" opacity=".7"/>';
+  }
+  return shadow +
+  '<rect x="28" y="58" width="104" height="74" rx="8" fill="url(#' + k + 'hay)"/>' +
+  '<path d="M28 66 C28 58 36 58 40 58 L120 58 C128 58 132 62 132 66 L132 72 L28 72 Z" fill="#efd98e" opacity=".7"/>' +
+  strands +
+  '<rect x="54" y="56" width="7" height="78" rx="2" fill="#8d7040"/>' +
+  '<rect x="99" y="56" width="7" height="78" rx="2" fill="#8d7040"/>' +
+  '<path d="M54 58 v74 M61 58 v74 M99 58 v74 M106 58 v74" stroke="#c9b07a" stroke-width=".8" stroke-dasharray="2 2"/>' +
+  '<path d="M74 94 c4 -6 10 -6 12 0 c-4 4 -8 4 -12 0Z M86 94 c-4 -6 -10 -6 -12 0" fill="none" stroke="#6e5428" stroke-width="2.4"/>' +
+  '<circle cx="80" cy="94" r="2.4" fill="#6e5428"/>';
+}
+
+function treatBall(k) {
+  return shadow +
+  '<path d="M80 10 v34" stroke="#c9b487" stroke-width="3.4"/>' +
+  '<path d="M80 10 v34" stroke="#9a7d4c" stroke-width="3.4" stroke-dasharray="2 3" opacity=".6"/>' +
+  '<circle cx="80" cy="88" r="42" fill="#a8322c"/>' +
+  '<circle cx="80" cy="88" r="42" fill="url(#' + k + 'sheen)"/>' +
+  '<path d="M38 88 a42 42 0 0 0 84 0" fill="#8a2622" opacity=".35"/>' +
+  '<ellipse cx="80" cy="88" rx="42" ry="12" fill="none" stroke="#f0d7a2" stroke-width="4"/>' +
+  '<circle cx="80" cy="104" r="11" fill="#5e1a18"/>' +
+  '<circle cx="76" cy="101" r="5" fill="#d9a24a"/>' +
+  '<circle cx="66" cy="72" r="6" fill="#ffffff" opacity=".28"/>';
+}
+
+function frameArt(k, style) {
+  const fill = style === "gold" ? 'url(#' + k + 'brass)' : style === "silver" ? 'url(#' + k + 'silver)' : "#355e3b";
+  const edge = style === "gold" ? "#7a5a22" : style === "silver" ? "#7d8791" : "#1f3a24";
+  return shadow +
+  '<rect x="40" y="20" width="80" height="112" rx="3" fill="' + fill + '" stroke="' + edge + '" stroke-width="1.2"/>' +
+  '<rect x="46" y="26" width="68" height="100" fill="none" stroke="#ffffff" stroke-opacity=".45" stroke-width="1.2"/>' +
+  '<rect x="52" y="32" width="56" height="88" fill="#f6efe0" stroke="' + edge + '" stroke-opacity=".5"/>' +
+  '<rect x="58" y="38" width="44" height="76" fill="#d9c39e"/>' +
+  '<path d="M58 96 L72 78 L82 90 L90 80 L102 96 L102 114 L58 114 Z" fill="#8a9a6a"/>' +
+  '<circle cx="90" cy="52" r="6" fill="#f4dfa0"/>' +
+  '<ellipse cx="80" cy="86" rx="12" ry="9" fill="#8a5430"/>' +
+  '<path d="M72 80 C70 70 76 66 80 68 C86 64 90 72 88 80 Z" fill="#8a5430"/>' +
+  '<path d="M86 70 l4 -6 l0 8" fill="#6e3418"/>' +
+  (style === "custom" ? '<g>' + ["#8e2b25", "#1f2f57", "#c98a92", "#3aa6a0"].map((c, i) => '<circle cx="' + (62 + i * 12) + '" cy="138" r="4.5" fill="' + c + '" stroke="#fff" stroke-width="1.2"/>').join("") + '</g>' : "");
+}
+
+function memoryVideo(k) {
+  return shadow +
+  '<rect x="30" y="34" width="100" height="92" rx="6" fill="#2a211c" stroke="url(#' + k + 'brass)" stroke-width="2.4"/>' +
+  [42, 58, 74, 90, 106].map((y) => '<rect x="34" y="' + y + '" width="6" height="8" rx="1" fill="#efe4cc" opacity=".85"/><rect x="120" y="' + y + '" width="6" height="8" rx="1" fill="#efe4cc" opacity=".85"/>').join("") +
+  '<rect x="44" y="40" width="72" height="80" fill="#6f8aa0"/>' +
+  '<path d="M44 100 L62 78 L76 92 L90 74 L116 100 L116 120 L44 120 Z" fill="#6f8a52"/>' +
+  '<circle cx="100" cy="56" r="7" fill="#f4dfa0"/>' +
+  '<ellipse cx="76" cy="94" rx="16" ry="10" fill="#7a4526"/>' +
+  '<path d="M64 88 C60 74 70 68 76 72 C84 66 90 76 88 88 Z" fill="#7a4526"/>' +
+  '<path d="M84 72 l6 -8 l-1 10" fill="#5a3018"/>' +
+  '<circle cx="80" cy="80" r="13" fill="#ffffff" opacity=".82"/>' +
+  '<path d="M76 73 L88 80 L76 87 Z" fill="#3a2414"/>';
+}
+
+function extraPhotos(k) {
+  return shadow +
+  '<g transform="rotate(-10 70 80)"><rect x="34" y="36" width="66" height="80" rx="2" fill="#fffdf8" stroke="#d8cdbb"/><rect x="40" y="42" width="54" height="56" fill="#cbb48e"/></g>' +
+  '<g transform="rotate(8 92 80)"><rect x="60" y="32" width="66" height="80" rx="2" fill="#fffdf8" stroke="#d8cdbb"/><rect x="66" y="38" width="54" height="56" fill="#b9c6a0"/><ellipse cx="93" cy="74" rx="14" ry="10" fill="#8a5430"/><path d="M84 68 C82 56 90 52 94 56 C100 50 104 60 102 68Z" fill="#8a5430"/></g>' +
+  '<rect x="52" y="44" width="60" height="76" rx="2" fill="#fffdf8" stroke="url(#' + k + 'brass)" stroke-width="1.6"/>' +
+  '<rect x="58" y="50" width="48" height="52" fill="#d8c39c"/>' +
+  '<circle cx="70" cy="62" r="5" fill="#f4dfa0"/>' +
+  '<path d="M58 92 L72 76 L82 86 L90 78 L106 92 L106 102 L58 102 Z" fill="#8a9a6a"/>';
+}
+
+const PLUSH = {
+  "plush-chestnut": { coat: "#a8562b", dark: "#7e3e1e", mane: "#6e3418", legs: "#a8562b", muzzle: "#8a4523", mark: "blaze" },
+  "plush-bay": { coat: "#7a3f22", dark: "#5a2c16", mane: "#1d1612", legs: "#241b16", muzzle: "#3a241a" },
+  "plush-black": { coat: "#2c2930", dark: "#1a181d", mane: "#141216", legs: "#1d1a20", muzzle: "#1d1a20", mark: "star" },
+  "plush-gray": { coat: "#bcc0c6", dark: "#9a9ea6", mane: "#e3e5e9", legs: "#a9adb4", muzzle: "#9a9ea6", mark: "dapple" },
+  "plush-palomino": { coat: "#d9ad5c", dark: "#b88a3e", mane: "#f3e6c0", legs: "#d9ad5c", muzzle: "#c79a50" },
+  "plush-buckskin": { coat: "#c9a466", dark: "#a8834a", mane: "#2a211a", legs: "#3a2e24", muzzle: "#4a3a2c" },
+  "plush-paint": { coat: "#7b4a2c", dark: "#5c3520", mane: "#3a261a", legs: "#f1ece2", muzzle: "#e9c9bd", mark: "paint" },
+  "plush-appaloosa": { coat: "#9c5a34", dark: "#7a4426", mane: "#4a2c1c", legs: "#8c5030", muzzle: "#d8b9ad", mark: "blanket" },
+  "plush-cremello": { coat: "#f1ece2", dark: "#d8d0c2", mane: "#fbf8f0", legs: "#f1ece2", muzzle: "#e7b3ad" },
+};
+
+function plush(k, id) {
+  const c = PLUSH[id] || PLUSH["plush-chestnut"];
+  const outline = c.coat === "#f1ece2" ? "#cfc6b6" : "none";
+  return shadow +
+  '<path d="M50 128 C40 120 40 100 52 92 C60 86 74 88 80 96 C86 88 100 86 108 92 C120 100 120 120 110 128 Z" fill="' + c.coat + '" stroke="' + outline + '"/>' +
+  '<ellipse cx="46" cy="116" rx="12" ry="14" fill="' + c.legs + '"/>' +
+  '<ellipse cx="114" cy="116" rx="12" ry="14" fill="' + c.legs + '"/>' +
+  '<path d="M66 104 L64 130 L76 130 L76 104 Z" fill="' + c.legs + '" stroke="' + outline + '"/>' +
+  '<path d="M86 104 L86 130 L98 130 L96 104 Z" fill="' + c.legs + '" stroke="' + outline + '"/>' +
+  '<ellipse cx="70" cy="131" rx="7" ry="3.5" fill="' + c.dark + '"/>' +
+  '<ellipse cx="92" cy="131" rx="7" ry="3.5" fill="' + c.dark + '"/>' +
+  (c.mark === "paint" ? '<path d="M44 100 C40 110 44 122 52 124 C54 112 52 104 44 100Z" fill="#f6f2ea"/><path d="M112 96 C120 104 118 118 110 124 C108 112 108 102 112 96Z" fill="#f6f2ea"/>' : "") +
+  (c.mark === "blanket" ? '<ellipse cx="80" cy="100" rx="30" ry="12" fill="#f6f2ea"/>' + [[66, 100], [78, 96], [90, 101], [72, 106], [86, 106]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="2.6" fill="#5a3320"/>').join("") : "") +
+  (c.mark === "dapple" ? [[60, 104], [98, 104], [70, 96], [92, 96]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="4" fill="#a3a8b0" opacity=".7"/>').join("") : "") +
+  '<path d="M112 110 C128 112 130 128 120 134 C124 124 118 118 108 118Z" fill="' + c.mane + '"/>' +
+  '<path d="M66 92 C64 70 70 56 82 52 L100 60 C96 76 96 88 94 96 Z" fill="' + c.coat + '" stroke="' + outline + '"/>' +
+  '<path d="M70 90 C62 76 64 56 80 46 C76 60 76 76 78 90Z" fill="' + c.mane + '"/>' +
+  '<path d="M72 84 C68 72 70 60 78 52" stroke="' + c.mane + '" stroke-width="4" fill="none" stroke-linecap="round"/>' +
+  '<ellipse cx="92" cy="48" rx="20" ry="16" fill="' + c.coat + '" stroke="' + outline + '" transform="rotate(18 92 48)"/>' +
+  '<ellipse cx="108" cy="58" rx="11" ry="8" fill="' + c.muzzle + '" transform="rotate(18 108 58)"/>' +
+  '<circle cx="112" cy="57" r="1.6" fill="#2a1c16"/>' +
+  '<path d="M80 36 L76 22 L88 32 Z" fill="' + c.coat + '" stroke="' + outline + '"/>' +
+  '<path d="M94 32 L98 18 L102 32 Z" fill="' + c.coat + '" stroke="' + outline + '"/>' +
+  '<path d="M81 33 L79 26 L85 31 Z M95 30 L98 23 L100 30 Z" fill="#d9a7a0"/>' +
+  '<path d="M84 34 C90 30 98 32 100 38 C94 40 88 40 84 34Z" fill="' + c.mane + '"/>' +
+  '<circle cx="94" cy="45" r="3" fill="#0d0b0a"/>' +
+  '<circle cx="95" cy="44" r="1" fill="#fff"/>' +
+  '<circle cx="100" cy="53" r="3" fill="#e59a9a" opacity=".55"/>' +
+  (c.mark === "blaze" ? '<path d="M90 36 L94 36 L99 52 L93 53 Z" fill="#f6f2ea"/>' : "") +
+  (c.mark === "star" || c.mark === "blaze" ? '<path d="M91 38 l1.5 3 l3 .3 l-2.3 2 l.8 3 l-2.6 -1.6 l-2.4 1.6 l.6 -3 l-2.2 -2 l3 -.3Z" fill="#f6f2ea"/>' : "") +
+  '<path d="M62 118 q6 4 12 2" stroke="#ffffff" stroke-opacity=".18" stroke-width="2" fill="none"/>';
+}
+
+export function memorialNoteArt() {
+  const k = "mn" + (uid += 1);
+  return '<svg class="shop-art" viewBox="0 0 160 160" aria-hidden="true" focusable="false">' + defs(k) + shadow +
+  '<g transform="rotate(-4 80 80)"><rect x="34" y="26" width="92" height="112" rx="3" fill="#efe4cc" stroke="#d6c6a6"/></g>' +
+  '<rect x="32" y="22" width="96" height="116" rx="3" fill="url(#' + k + 'paper)" stroke="#d9ccb2"/>' +
+  '<rect x="38" y="28" width="84" height="104" fill="none" stroke="url(#' + k + 'brass)" stroke-width="2"/>' +
+  '<rect x="42" y="32" width="76" height="96" fill="none" stroke="url(#' + k + 'brass)" stroke-width=".8"/>' +
+  [[38, 28], [122, 28], [38, 132], [122, 132]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="2.4" fill="url(#' + k + 'brass)"/>').join("") +
+  '<path d="M80 44 c-4 -6 -12 -2 -8 4 l8 8 l8 -8 c4 -6 -4 -10 -8 -4Z" fill="#8e2422" opacity=".85"/>' +
+  [66, 76, 86, 96].map((y, i) => '<path d="M52 ' + y + ' C64 ' + (y - 2) + ' 76 ' + (y + 2) + ' ' + (i === 3 ? 90 : 108) + ' ' + y + '" stroke="#6b5a48" stroke-width="1.4" fill="none" opacity=".55" stroke-linecap="round"/>').join("") +
+  '<path d="M88 106 C96 100 100 108 108 102" stroke="#3a2a4a" stroke-width="1.4" fill="none"/>' +
+  '<g transform="translate(112 120)"><circle r="14" fill="url(#' + k + 'wax)"/><circle r="10" fill="none" stroke="#d9705e" stroke-width="1" opacity=".7"/><path d="M0 -6 C-3 -2 -6 0 -6 3 C-6 6 -3 7 0 5 C3 7 6 6 6 3 C6 0 3 -2 0 -6Z" fill="#e8a08e" opacity=".8"/></g>' +
+  '</svg>';
+}
+
+const ART = {
+  "western-saddle": westernSaddle,
+  "cowboy-hat": cowboyHat,
+  "lariat-rope": lariat,
+  "silver-spur": silverSpur,
+  "english-saddle": englishSaddle,
+  "hunt-cap": huntCap,
+  "leather-bridle": bridle,
+  "show-jump": showJump,
+  "blue-ribbon": (k) => rosette(k, "blue-ribbon"),
+  "grand-champion": (k) => rosette(k, "grand-champion"),
+  "reserve-champion": (k) => rosette(k, "reserve-champion"),
+  "peppermint-tin": peppermintTin,
+  "sugar-cubes": sugarCubes,
+  "treat-basket": treatBasket,
+  "cookie-jar": cookieJar,
+  "hay-bale": hayBale,
+  "treat-ball": treatBall,
+  "leather-halter": leatherHalter,
+  "rope-halter": ropeHalter,
+  "nylon-halter": nylonHalter,
+  "lead-rope": leadRope,
+  "frame-gold": (k) => frameArt(k, "gold"),
+  "frame-silver": (k) => frameArt(k, "silver"),
+  "frame-color": (k) => frameArt(k, "custom"),
+  "memory-video": memoryVideo,
+  "extra-photos": extraPhotos,
+};
+
+export function shopArt(itemId) {
+  if (itemId === "memorial-note") return memorialNoteArt();
+  const k = "sa" + (uid += 1);
+  const draw = ART[itemId] || (PLUSH[itemId] ? (kk) => plush(kk, itemId) : null);
+  if (!draw) return "";
+  return '<svg class="shop-art" viewBox="0 0 160 160" aria-hidden="true" focusable="false">' + defs(k) + draw(k) + '</svg>';
+}
