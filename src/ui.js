@@ -24,7 +24,6 @@ import { shopArt } from "./shopArt.js";
 
 const $ = (id) => document.getElementById(id);
 const EDIT_KEY = "greenpastures.editKeys";
-const WELCOME_KEY = "greenpastures.henryWelcome";
 const SAVED_KEY = "gp_saved_memorials";
 
 const RAINBOW_SVG = `<svg class="rainbow-icon" viewBox="0 0 32 20" aria-hidden="true" focusable="false"><path d="M3 18a13 13 0 0 1 26 0" stroke="#c9806c"/><path d="M6.6 18a9.4 9.4 0 0 1 18.8 0" stroke="#c9a25a"/><path d="M10.2 18a5.8 5.8 0 0 1 11.6 0" stroke="#8ea383"/><path d="M13.8 18a2.2 2.2 0 0 1 4.4 0" stroke="#8aa6bd"/></svg>`;
@@ -1699,28 +1698,16 @@ export function createUI({ world }) {
     }
   });
 
-  function welcomeDismissed() {
-    try {
-      return localStorage.getItem(WELCOME_KEY) === "dismissed";
-    } catch {
-      return false;
-    }
-  }
-
+  // Henry's welcome shows on every page load; closing it only hides it for this visit.
   function dismissWelcome() {
     const modal = $("welcome-modal");
     if (!modal || modal.hidden) return;
     modal.hidden = true;
-    try {
-      localStorage.setItem(WELCOME_KEY, "dismissed");
-    } catch {
-      // Private browsing can block storage; the popup still closes for this visit.
-    }
   }
 
   function maybeShowWelcome() {
     const modal = $("welcome-modal");
-    if (!modal || welcomeDismissed()) return false;
+    if (!modal) return false;
     if (location.hash && location.hash !== "#") return false;
     if (new URLSearchParams(location.search).has("checkout")) return false;
     modal.hidden = false;
