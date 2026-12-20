@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { drawPortrait, loadImage } from "../portraits.js";
+import { isHangingItem } from "../../shared/shop.js";
 import {
   dirtTexture,
   grassTexture,
@@ -794,27 +795,14 @@ export function createWorld(canvas, hooks = {}) {
       brim.position.y = 0.04;
       crown.position.y = 0.1;
       group.add(brim, crown);
-    } else if (itemId === "lariat-rope" || itemId === "rope-halter") {
-      const coil = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.025, 8, 16), mat(0xcbb892));
-      coil.rotation.x = Math.PI / 2;
-      coil.position.y = 0.04;
-      group.add(coil);
     } else if (itemId === "silver-spur") {
       const spur = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.012, 8, 14), mat(0xd5dbe2, { metalness: 0.7, roughness: 0.3 }));
       spur.position.y = 0.08;
       group.add(spur);
-    } else if (itemId === "leather-bridle" || itemId === "leather-halter" || itemId === "nylon-halter") {
-      const loop = new THREE.Mesh(
-        new THREE.TorusGeometry(0.11, 0.018, 8, 16),
-        mat(itemId === "nylon-halter" ? 0x3f5d78 : 0x5a3420)
-      );
+    } else if (itemId === "leather-bridle") {
+      const loop = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.018, 8, 16), mat(0x5a3420));
       loop.position.y = 0.14;
       group.add(loop);
-      if (itemId === "leather-halter") {
-        const plate = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.04, 0.01), mat(0xc4a46a, { metalness: 0.5 }));
-        plate.position.set(0, 0.14, 0.11);
-        group.add(plate);
-      }
     } else if (itemId === "show-jump") {
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.28, 0.04), mat(0xf4efe6));
       const rail = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.03, 0.03), mat(0xc4493a));
@@ -866,9 +854,130 @@ export function createWorld(canvas, hooks = {}) {
     return group;
   }
 
+  function bridleHook() {
+    const hook = new THREE.Group();
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, 0.018), brassMat);
+    const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.07, 8), ironMat);
+    peg.rotation.x = Math.PI / 2;
+    peg.position.z = 0.04;
+    const curl = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.008, 6, 12, Math.PI), ironMat);
+    curl.rotation.y = Math.PI / 2;
+    curl.position.set(0, -0.02, 0.07);
+    hook.add(plate, peg, curl);
+    return hook;
+  }
+
+  function hangingHalter(itemId) {
+    const group = new THREE.Group();
+    const color = itemId === "nylon-halter" ? 0x3d5c78 : itemId === "rope-halter" ? 0xcbb892 : 0x5a3420;
+    const strap = mat(color, { roughness: itemId === "rope-halter" ? 0.92 : 0.64 });
+    const crown = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.013, 6, 14, Math.PI), strap);
+    crown.rotation.z = Math.PI;
+    crown.position.set(0, -0.03, 0.08);
+    const cheekL = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.17, 0.014), strap);
+    cheekL.position.set(-0.055, -0.14, 0.08);
+    const cheekR = cheekL.clone();
+    cheekR.position.x = 0.055;
+    const nose = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.012, 6, 14), strap);
+    nose.rotation.x = Math.PI / 2.4;
+    nose.position.set(0, -0.23, 0.09);
+    const throat = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.01, 6, 12, Math.PI), strap);
+    throat.rotation.x = Math.PI;
+    throat.position.set(0, -0.11, 0.07);
+    group.add(crown, cheekL, cheekR, nose, throat);
+    if (itemId === "leather-halter") {
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.028, 0.01), brassMat);
+      plate.position.set(0, -0.21, 0.145);
+      group.add(plate);
+    }
+    return group;
+  }
+
+  function hangingTreatBall() {
+    const group = new THREE.Group();
+    const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.16, 6), mat(0xcbb892, { roughness: 0.9 }));
+    rope.position.set(0, -0.1, 0.08);
+    const ball = new THREE.Mesh(
+      new THREE.SphereGeometry(0.078, 12, 10),
+      mat(0xb84332, { roughness: 0.48 })
+    );
+    ball.position.set(0, -0.23, 0.08);
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.076, 0.009, 6, 14), mat(0xf0d7a2, { roughness: 0.55 }));
+    band.rotation.x = Math.PI / 2;
+    band.position.copy(ball.position);
+    const hole = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.006, 6, 10), mat(0x6a2a22));
+    hole.position.set(0, -0.22, 0.145);
+    group.add(rope, ball, band, hole);
+    return group;
+  }
+
+  function hangingRope(itemId) {
+    const group = new THREE.Group();
+    const color = itemId === "lariat-rope" ? 0xd8c49a : 0xc4ae84;
+    const ropeMat = mat(color, { roughness: 0.9 });
+    for (let i = 0; i < 3; i += 1) {
+      const coil = new THREE.Mesh(new THREE.TorusGeometry(0.062 - i * 0.004, 0.014, 6, 14), ropeMat);
+      coil.rotation.x = Math.PI / 2.15;
+      coil.position.set(i % 2 ? 0.008 : -0.006, -0.08 - i * 0.045, 0.08);
+      group.add(coil);
+    }
+    const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.12, 6), ropeMat);
+    tail.position.set(0.04, -0.2, 0.08);
+    tail.rotation.z = 0.35;
+    group.add(tail);
+    if (itemId === "lariat-rope") {
+      const honda = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.008, 6, 10), ropeMat);
+      honda.position.set(-0.03, -0.24, 0.09);
+      group.add(honda);
+    }
+    return group;
+  }
+
+  function hangingAccent(itemId) {
+    const group = new THREE.Group();
+    group.add(bridleHook());
+    if (itemId === "treat-ball") group.add(hangingTreatBall());
+    else if (itemId === "lariat-rope" || itemId === "lead-rope") group.add(hangingRope(itemId));
+    else group.add(hangingHalter(itemId));
+    return group;
+  }
+
+  function hangSlots(location, doorStyle) {
+    if (location === "paddock") {
+      return [
+        { x: -0.62, y: 1.92, z: 0.26 },
+        { x: 0.62, y: 1.7, z: 0.26 },
+        { x: -0.62, y: 1.4, z: 0.26 },
+        { x: 0.62, y: 1.28, z: 0.26 },
+        { x: -0.78, y: 1.62, z: 0.26 },
+        { x: 0.78, y: 1.5, z: 0.26 },
+      ];
+    }
+    const belowY = doorStyle === "weathered-barnwood" ? 1.36 : 1.34;
+    return [
+      { x: -0.52, y: 2.12, z: 0.18 },
+      { x: 0.52, y: 1.86, z: 0.18 },
+      { x: -0.24, y: belowY, z: 0.18 },
+      { x: 0.24, y: belowY, z: 0.18 },
+      { x: -0.52, y: 1.58, z: 0.18 },
+      { x: 0.52, y: 1.46, z: 0.18 },
+    ];
+  }
+
   function addShopAccents(parent, memorial) {
-    const gifts = (memorial.gifts || []).slice(0, 8);
-    gifts.forEach((gift, index) => {
+    const gifts = [...(memorial.gifts || [])].sort((a, b) =>
+      String(a.createdAt || "").localeCompare(String(b.createdAt || ""))
+    );
+    const hanging = gifts.filter((gift) => isHangingItem(gift.itemId));
+    const floor = gifts.filter((gift) => !isHangingItem(gift.itemId)).slice(0, 8);
+    const slots = hangSlots(memorial.location, memorial.doorStyle);
+    hanging.slice(0, slots.length).forEach((gift, index) => {
+      const accent = hangingAccent(gift.itemId);
+      const slot = slots[index];
+      accent.position.set(slot.x, slot.y, slot.z);
+      parent.add(accent);
+    });
+    floor.forEach((gift, index) => {
       const accent = shopAccent(gift.itemId);
       const col = index % 4;
       const row = Math.floor(index / 4);
@@ -1270,8 +1379,10 @@ export function createWorld(canvas, hooks = {}) {
     const memorial = memorials.find((item) => item.id === id);
     if (!memorial) return;
     const pose = slotPose(memorial.location, memorial.slotIndex);
-    const lookYaw = Math.atan2(pose.lookX - pose.standX, pose.lookZ - pose.standZ) + Math.PI;
-    camera.position.set(pose.standX, EYE, pose.standZ);
+    const narrow = window.innerWidth < 721;
+    const standX = narrow ? pose.standX * 0.42 : pose.standX;
+    const lookYaw = Math.atan2(pose.lookX - standX, pose.lookZ - pose.standZ) + Math.PI;
+    camera.position.set(standX, EYE, pose.standZ);
     yaw = lookYaw;
     pitch = 0.04;
     applyLook();

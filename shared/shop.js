@@ -120,6 +120,13 @@ export const SHOP_ITEMS = [
     blurb: "A small sweet hay bale, set by the stall door or fence post.",
   },
   {
+    id: "treat-ball",
+    category: "treats",
+    name: "Hanging Treat Ball",
+    priceCents: 249,
+    blurb: "A classic stall treat ball on a rope, hung beside their portrait.",
+  },
+  {
     id: "leather-halter",
     category: "halters",
     name: "Classic Leather Halter with Brass Plate",
@@ -140,7 +147,27 @@ export const SHOP_ITEMS = [
     priceCents: 199,
     blurb: "A simple barn halter in a warm stable color.",
   },
+  {
+    id: "lead-rope",
+    category: "halters",
+    name: "Lead Rope / Coiled Barn Rope",
+    priceCents: 299,
+    blurb: "A coiled lead rope, hung on a hook beside their portrait.",
+  },
 ];
+
+export const HANGING_ITEM_IDS = [
+  "leather-halter",
+  "rope-halter",
+  "nylon-halter",
+  "treat-ball",
+  "lariat-rope",
+  "lead-rope",
+];
+
+export function isHangingItem(itemId) {
+  return HANGING_ITEM_IDS.includes(itemId);
+}
 
 export const PHOTO_PACKS = [
   {

@@ -17,7 +17,7 @@ import {
 } from "./api.js";
 import { doorStyleLabel } from "./scene/world.js";
 import { loadImage, portraitDataUrl } from "./portraits.js";
-import { formatPrice, photoPack, shopItem } from "../shared/shop.js";
+import { formatPrice, isHangingItem, photoPack, shopItem } from "../shared/shop.js";
 
 const $ = (id) => document.getElementById(id);
 const EDIT_KEY = "greenpastures.editKeys";
@@ -748,7 +748,11 @@ export function createUI({ world }) {
       $("shop-modal").hidden = true;
       await refreshList();
       await renderMemorial(updated);
-      toast("Your gift is now beside their place.");
+      toast(
+        isHangingItem(state.checkoutItem.id)
+          ? "Your gift is now hanging beside their portrait."
+          : "Your gift is now beside their place."
+      );
     } catch (err) {
       $("shop-error").hidden = false;
       $("shop-error").textContent = err.message;

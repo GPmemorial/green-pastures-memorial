@@ -12,9 +12,9 @@ Inspired by the gentle walk-through feeling of [Light a Paw](https://lightapaw.c
 - Optionally unlock extra photos with a preview photo pack: +1 Extra Photo for $1.99, or a Memory Album Pack — up to 6 photos for $4.99, then browse them in the memorial gallery
 - Optionally leave a private email to receive a direct link back to that horse
 - Browse or search every horse, share a direct link, and report a memorial or guestbook note
-- Open the Tack & Tribute Shop from a memorial to preview paid gifts such as saddles, ribbons, treats, halters, and a bale of hay
+- Open the Tack & Tribute Shop from a memorial to preview paid gifts such as saddles, ribbons, treats, halters, a hanging treat ball, lead ropes, and a bale of hay. Halters, treat balls, and ropes hang on hooks around the horse's framed portrait.
 
-Creating a memorial, lighting a lantern, leaving a simple carrot, apple, or wildflowers, and signing the guestbook are free. One main portrait is free with every memorial. Extra photo packs and shop items are optional paid add-ons. Checkout is a preview until Stripe is connected, and live email sending will hook up to Resend or Postmark on launch.
+Creating a memorial, lighting a lantern, leaving a simple carrot, apple, or wildflowers, and signing the guestbook are free. One main portrait is free with every memorial. Extra photo packs and shop items are optional paid add-ons. Halters, hanging treat balls, and ropes appear on brass and iron hooks around the portrait on the stall door or fence post. Checkout is a preview until Stripe is connected, and live email sending will hook up to Resend or Postmark on launch.
 
 Memorials, extra photos, tributes, guestbook notes, shop gifts, photo-pack purchases, optional emails, and uploaded photos are stored in the published Postgres database when `DATABASE_URL` is set. On this machine, the same records fall back to local SQLite and the `uploads/` folder. Emails and private edit keys are never returned by the public memorial API.
 
