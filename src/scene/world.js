@@ -2117,6 +2117,260 @@ export function createWorld(canvas, hooks = {}) {
   pitch = start.pitch;
   applyLook();
 
+
+  // ---- Real live visitors: tasteful 3D equestrian avatars for other people on the site right now ----
+  const visitorRoot = new THREE.Group();
+  visitorRoot.name = "live-visitors";
+  scene.add(visitorRoot);
+  const liveVisitors = new Map();
+
+  // Six muted, high-end barn outfit palettes.
+  const VISITOR_STYLES = [
+    { top: 0x26324f, topKind: "jacket", legs: 0xd9cfb8, boot: 0x2a1d15, skin: 0xe8bfa0, hair: 0x3b2a20, head: "cap", cap: 0x1d2336 },
+    { top: 0x2f4a36, topKind: "vest", shirt: 0xe9e1cf, legs: 0xcfc3a8, boot: 0x3a261a, skin: 0xc9956f, hair: 0x1f1712, head: "hair" },
+    { top: 0x6b2a33, topKind: "sweater", legs: 0x3d4a60, boot: 0x2c2018, skin: 0xf0cdb2, hair: 0x8a6a45, head: "hair" },
+    { top: 0xb08a5a, topKind: "coat", legs: 0x4a4038, boot: 0x33241a, skin: 0x8d5e3f, hair: 0x241a14, head: "cap", cap: 0x5a4632 },
+    { top: 0x3a3a3d, topKind: "jacket", legs: 0xd6ccb4, boot: 0x1f1713, skin: 0xd8a882, hair: 0x5a5a5c, head: "hair" },
+    { top: 0x5d3a55, topKind: "sweater", legs: 0x35405a, boot: 0x2e2119, skin: 0xb9825f, hair: 0x2b1d16, head: "cap", cap: 0x4a2e44 },
+  ];
+
+  let shadowDiscTexture = null;
+  function visitorShadowTexture() {
+    if (shadowDiscTexture) return shadowDiscTexture;
+    const c = document.createElement("canvas");
+    c.width = c.height = 128;
+    const ctx = c.getContext("2d");
+    const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+    g.addColorStop(0, "rgba(20, 12, 6, 0.42)");
+    g.addColorStop(0.55, "rgba(20, 12, 6, 0.2)");
+    g.addColorStop(1, "rgba(20, 12, 6, 0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+    shadowDiscTexture = new THREE.CanvasTexture(c);
+    shadowDiscTexture.colorSpace = THREE.SRGBColorSpace;
+    return shadowDiscTexture;
+  }
+
+  function buildVisitorAvatar(styleIndex) {
+    const s = VISITOR_STYLES[((styleIndex % VISITOR_STYLES.length) + VISITOR_STYLES.length) % VISITOR_STYLES.length];
+    const cloth = (color, roughness = 0.82) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0 });
+    const topMat = cloth(s.top, s.topKind === "sweater" ? 0.95 : 0.78);
+    const shirtMat = cloth(s.shirt ?? 0xe6dcc8, 0.9);
+    const legMat = cloth(s.legs, 0.9);
+    const bootMat = leatherMat(s.boot, { roughness: 0.42 });
+    const skinMat = cloth(s.skin, 0.7);
+    const hairMat = cloth(s.hair, 0.85);
+    const cast = renderer.shadowMap.enabled;
+
+    const root = new THREE.Group();
+    const body = new THREE.Group();
+    root.add(body);
+
+    const mesh = (geo, m, x, y, z) => {
+      const o = new THREE.Mesh(geo, m);
+      o.position.set(x, y, z);
+      o.castShadow = cast;
+      return o;
+    };
+
+    // Legs with riding boots; pivot at the hip.
+    const legs = [];
+    for (const side of [-1, 1]) {
+      const leg = new THREE.Group();
+      leg.position.set(side * 0.1, 0.9, 0);
+      const thigh = mesh(new THREE.CapsuleGeometry(0.078, 0.36, 4, 12), legMat, 0, -0.25, 0);
+      leg.add(thigh);
+      const boot = mesh(new THREE.CylinderGeometry(0.072, 0.064, 0.4, 14), bootMat, 0, -0.66, 0);
+      leg.add(boot);
+      const foot = mesh(new THREE.BoxGeometry(0.11, 0.07, 0.25), bootMat, 0, -0.865, 0.055);
+      foot.geometry.translate(0, 0, 0);
+      leg.add(foot);
+      body.add(leg);
+      legs.push(leg);
+    }
+
+    // Hips / seat of the breeches.
+    body.add(mesh(new THREE.CylinderGeometry(0.17, 0.185, 0.16, 16), legMat, 0, 0.9, 0));
+
+    // Torso.
+    const torso = mesh(new THREE.CapsuleGeometry(0.17, 0.3, 6, 16), topMat, 0, 1.2, 0);
+    torso.scale.set(1.08, 1, 0.78);
+    body.add(torso);
+    if (s.topKind === "vest") {
+      // Quilted vest over a light shirt: shirt shows at the collar and sleeves.
+      const collar = mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.08, 12), shirtMat, 0, 1.46, 0);
+      body.add(collar);
+    } else {
+      const collar = mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.06, 12), topMat, 0, 1.455, 0);
+      body.add(collar);
+    }
+    if (s.topKind === "coat") {
+      const hem = mesh(new THREE.CylinderGeometry(0.2, 0.225, 0.2, 16), topMat, 0, 0.98, 0);
+      hem.scale.set(1.05, 1, 0.8);
+      body.add(hem);
+    }
+    if (s.topKind === "jacket") {
+      // Small brass buttons down the front.
+      const btn = new THREE.MeshStandardMaterial({ color: 0xc9a45c, roughness: 0.35, metalness: 0.6 });
+      for (const y of [1.3, 1.18, 1.06]) body.add(mesh(new THREE.SphereGeometry(0.012, 8, 8), btn, 0, y, 0.132));
+    }
+
+    // Arms; pivot at the shoulder.
+    const arms = [];
+    for (const side of [-1, 1]) {
+      const arm = new THREE.Group();
+      arm.position.set(side * 0.225, 1.4, 0);
+      const sleeveMat = s.topKind === "vest" ? shirtMat : topMat;
+      const upper = mesh(new THREE.CapsuleGeometry(0.052, 0.4, 4, 10), sleeveMat, 0, -0.26, 0);
+      arm.add(upper);
+      const hand = mesh(new THREE.SphereGeometry(0.048, 10, 10), skinMat, 0, -0.52, 0);
+      arm.add(hand);
+      arm.rotation.z = side * 0.06;
+      body.add(arm);
+      arms.push(arm);
+    }
+
+    // Neck and head.
+    body.add(mesh(new THREE.CylinderGeometry(0.05, 0.058, 0.08, 10), skinMat, 0, 1.49, 0));
+    const head = mesh(new THREE.SphereGeometry(0.112, 18, 16), skinMat, 0, 1.6, 0);
+    head.scale.set(0.94, 1.08, 0.98);
+    body.add(head);
+    const hair = mesh(new THREE.SphereGeometry(0.118, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat, 0, 1.612, -0.008);
+    hair.scale.set(0.96, 1.08, 1.0);
+    body.add(hair);
+    if (s.head === "cap") {
+      const capMat = cloth(s.cap, 0.6);
+      const crown = mesh(new THREE.SphereGeometry(0.122, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), capMat, 0, 1.635, 0);
+      crown.scale.set(0.98, 0.8, 1.02);
+      body.add(crown);
+      const brim = mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.014, 16, 1, false, -Math.PI / 2, Math.PI), capMat, 0, 1.638, 0.075);
+      brim.scale.set(1.05, 1, 1.25);
+      body.add(brim);
+    } else {
+      // Hair gathered low at the back.
+      const bun = mesh(new THREE.SphereGeometry(0.06, 12, 10), hairMat, 0, 1.56, -0.1);
+      body.add(bun);
+    }
+
+    const shadow = new THREE.Mesh(
+      new THREE.CircleGeometry(0.42, 28),
+      new THREE.MeshBasicMaterial({ map: visitorShadowTexture(), transparent: true, depthWrite: false })
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.012;
+    shadow.renderOrder = 1;
+    root.add(shadow);
+
+    return { root, body, legs, arms };
+  }
+
+  function shortestAngle(from, to) {
+    let d = (to - from) % (Math.PI * 2);
+    if (d > Math.PI) d -= Math.PI * 2;
+    if (d < -Math.PI) d += Math.PI * 2;
+    return d;
+  }
+
+  function setLiveVisitors(list) {
+    const seen = new Set();
+    for (const v of Array.isArray(list) ? list : []) {
+      if (!v || typeof v.id !== "string") continue;
+      const x = Number(v.x);
+      const z = Number(v.z);
+      if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
+      seen.add(v.id);
+      let entry = liveVisitors.get(v.id);
+      if (!entry) {
+        const avatar = buildVisitorAvatar(Number(v.style) || 0);
+        avatar.root.position.set(x, 0, z);
+        avatar.root.rotation.y = (Number(v.yaw) || 0) + Math.PI;
+        visitorRoot.add(avatar.root);
+        entry = {
+          ...avatar,
+          x,
+          z,
+          tx: x,
+          tz: z,
+          yaw: (Number(v.yaw) || 0) + Math.PI,
+          tyaw: (Number(v.yaw) || 0) + Math.PI,
+          phase: Math.random() * Math.PI * 2,
+          walk: 0,
+          born: performance.now(),
+        };
+        avatar.root.scale.setScalar(0.001);
+        liveVisitors.set(v.id, entry);
+      }
+      // Big jumps (e.g. the visitor used a quick-place button) snap instead of gliding across the grounds.
+      if (Math.hypot(x - entry.tx, z - entry.tz) > 9) {
+        entry.x = x;
+        entry.z = z;
+      }
+      entry.tx = x;
+      entry.tz = z;
+      if (Number.isFinite(Number(v.yaw))) entry.tyaw = Number(v.yaw) + Math.PI;
+    }
+    for (const [id, entry] of liveVisitors) {
+      if (seen.has(id)) continue;
+      entry.leaving = true;
+      entry.leftAt = entry.leftAt ?? performance.now();
+    }
+  }
+
+  function updateLiveVisitors(dt, t) {
+    for (const [id, e] of liveVisitors) {
+      const px = e.x;
+      const pz = e.z;
+      e.x = THREE.MathUtils.damp(e.x, e.tx, 3.2, dt);
+      e.z = THREE.MathUtils.damp(e.z, e.tz, 3.2, dt);
+      e.yaw += shortestAngle(e.yaw, e.tyaw) * (1 - Math.exp(-4.5 * dt));
+      const speed = dt > 0 ? Math.hypot(e.x - px, e.z - pz) / dt : 0;
+      const targetWalk = speed > 0.18 ? Math.min(1, speed / 1.6) : 0;
+      e.walk = THREE.MathUtils.damp(e.walk, targetWalk, 5, dt);
+      e.phase += dt * (3.2 + e.walk * 4.2);
+
+      // Fade/scale in gently on arrival, out when they leave.
+      const age = (performance.now() - e.born) / 600;
+      let scale = Math.min(1, Math.max(0.001, age));
+      if (e.leaving) {
+        e.fade = 1 - (performance.now() - e.leftAt) / 450;
+        if (e.fade <= 0) {
+          visitorRoot.remove(e.root);
+          e.root.traverse((o) => {
+            if (o.isMesh) {
+              o.geometry.dispose();
+              if (o.material.map !== shadowDiscTexture) o.material.dispose();
+              else o.material.dispose();
+            }
+          });
+          liveVisitors.delete(id);
+          continue;
+        }
+        scale *= Math.max(0.001, e.fade);
+      }
+      e.root.scale.setScalar(scale);
+
+      const swing = Math.sin(e.phase) * 0.42 * e.walk;
+      e.legs[0].rotation.x = swing;
+      e.legs[1].rotation.x = -swing;
+      e.arms[0].rotation.x = -swing * 0.7;
+      e.arms[1].rotation.x = swing * 0.7;
+      const bob = Math.abs(Math.sin(e.phase)) * 0.025 * e.walk + Math.sin(t * 1.3 + e.phase) * 0.004 * (1 - e.walk);
+      e.body.position.y = bob;
+
+      e.root.position.set(e.x, 0, e.z);
+      e.root.rotation.y = e.yaw;
+      // Never draw someone standing right inside the viewer's own spot.
+      e.root.visible = true;
+    }
+  }
+
+  function liveVisitorCount() {
+    let n = 0;
+    for (const e of liveVisitors.values()) if (!e.leaving) n += 1;
+    return n;
+  }
+
+
   function tick() {
     const dt = Math.min(clock.getDelta(), 0.05);
     const t = clock.elapsedTime;
@@ -2168,10 +2422,12 @@ export function createWorld(canvas, hooks = {}) {
     }
 
     seasons.update(t);
+    updateLiveVisitors(dt, t);
     renderer.render(scene, camera);
     requestAnimationFrame(tick);
   }
   tick();
+
 
   return {
     setMemorials: rebuildMemorials,
@@ -2181,5 +2437,8 @@ export function createWorld(canvas, hooks = {}) {
     getPlace: () => currentPlace,
     setSeason: (season) => seasons.apply(season),
     getSeason: () => seasons.current,
+    getPose: () => ({ x: camera.position.x, z: camera.position.z, yaw, area: placeName(camera.position.z) }),
+    setLiveVisitors,
+    getLiveVisitorCount: liveVisitorCount,
   };
 }

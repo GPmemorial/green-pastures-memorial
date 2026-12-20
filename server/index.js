@@ -186,6 +186,76 @@ app.get("/uploads/:name", async (req, res) => {
   res.send(Buffer.from(asset.bytes));
 });
 
+// ---- Anonymous live visitor presence (in memory only; no names, IPs, or personal info) ----
+const PRESENCE_TTL_MS = 12000;
+const PRESENCE_MAX = 500;
+const presence = new Map();
+const PRESENCE_AREAS = new Set(["barn", "gate", "paddock", "pasture"]);
+
+function presenceId(value) {
+  const s = typeof value === "string" ? value.trim() : "";
+  return /^[A-Za-z0-9_-]{8,64}$/.test(s) ? s : "";
+}
+
+function prunePresence(now = Date.now()) {
+  for (const [key, v] of presence) {
+    if (now - v.updatedAt > PRESENCE_TTL_MS) presence.delete(key);
+  }
+}
+
+function finiteNum(value, fallback, min, max) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+app.post("/api/presence", (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const body = req.body && typeof req.body === "object" ? req.body : {};
+  const vid = presenceId(body.id);
+  if (!vid) {
+    res.status(400).json({ error: "Invalid visitor." });
+    return;
+  }
+  const now = Date.now();
+  prunePresence(now);
+  if (presence.has(vid) || presence.size < PRESENCE_MAX) {
+    presence.set(vid, {
+      x: finiteNum(body.x, 0, -40, 40),
+      z: finiteNum(body.z, 3, -10, 90),
+      yaw: finiteNum(body.yaw, Math.PI, -100, 100),
+      area: PRESENCE_AREAS.has(body.area) ? body.area : "barn",
+      style: Math.floor(finiteNum(body.style, 0, 0, 5)),
+      updatedAt: now,
+    });
+  }
+  const visitors = [];
+  for (const [key, v] of presence) {
+    if (key === vid) continue;
+    visitors.push({ id: key, x: v.x, z: v.z, yaw: v.yaw, area: v.area, style: v.style });
+  }
+  res.json({ visitors });
+});
+
+app.post(
+  "/api/presence/leave",
+  express.text({ type: ["text/plain", "application/json"], limit: "2kb" }),
+  (req, res) => {
+    res.set("Cache-Control", "no-store");
+    let body = req.body;
+    if (typeof body === "string") {
+      try {
+        body = JSON.parse(body);
+      } catch {
+        body = {};
+      }
+    }
+    const vid = presenceId(body?.id);
+    if (vid) presence.delete(vid);
+    res.json({ ok: true });
+  }
+);
+
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true, storage: storageMode(), payments: paymentsMode() });
 });

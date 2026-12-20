@@ -2,6 +2,7 @@ import "./styles.css";
 import "./boutique.css";
 import { createWorld } from "./scene/world.js";
 import { createUI } from "./ui.js";
+import { startPresence } from "./presence.js";
 
 const canvas = document.getElementById("scene");
 
@@ -13,6 +14,7 @@ const world = createWorld(canvas, {
 });
 
 ui = createUI({ world });
+startPresence(world);
 
 // The outdoor season follows the visitor's calendar date automatically; there is no manual override.
 function seasonForToday() {
