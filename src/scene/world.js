@@ -2359,6 +2359,10 @@ export function createWorld(canvas, hooks = {}) {
 
       e.root.position.set(e.x, 0, e.z);
       e.root.rotation.y = e.yaw;
+      // Someone standing in the viewer's own spot (e.g. both just arrived at the entrance) would fill
+      // the camera with the inside of their head, so fade them out until they are a little apart.
+      const gap = Math.hypot(e.x - camera.position.x, e.z - camera.position.z);
+      e.root.visible = gap > 0.6;
       // Never draw someone standing right inside the viewer's own spot.
       e.root.visible = true;
     }
