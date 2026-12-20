@@ -13,6 +13,26 @@ const world = createWorld(canvas, {
 
 ui = createUI({ world });
 
+// Seasons follow the visitor's calendar date unless they pick one (?season= works too).
+const SEASON_NAMES = ["spring", "summer", "fall", "winter"];
+function seasonForToday() {
+  const m = new Date().getMonth();
+  if (m >= 2 && m <= 4) return "spring";
+  if (m >= 5 && m <= 7) return "summer";
+  if (m >= 8 && m <= 10) return "fall";
+  return "winter";
+}
+const seasonButtons = [...document.querySelectorAll("[data-season]")];
+function setSeason(season) {
+  if (!SEASON_NAMES.includes(season)) return;
+  world.setSeason(season);
+  seasonButtons.forEach((btn) => btn.setAttribute("aria-pressed", String(btn.dataset.season === season)));
+  document.body.dataset.season = season;
+}
+seasonButtons.forEach((btn) => btn.addEventListener("click", () => setSeason(btn.dataset.season)));
+const requestedSeason = new URLSearchParams(location.search).get("season");
+setSeason(SEASON_NAMES.includes(requestedSeason) ? requestedSeason : seasonForToday());
+
 function parseHash() {
   const horse = location.hash.match(/^#\/horse\/([^/]+)/);
   if (horse) return { type: "horse", id: decodeURIComponent(horse[1]) };

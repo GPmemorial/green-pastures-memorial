@@ -117,6 +117,8 @@ export async function initSchema() {
   await ensureColumn("memorials", "edit_token", "edit_token TEXT");
   await ensureColumn("memorials", "removed_at", "removed_at TEXT");
   await ensureColumn("memorials", "extra_photo_limit", "extra_photo_limit INTEGER NOT NULL DEFAULT 0");
+  // Optional note the owner writes for each extra memory photo.
+  await ensureColumn("memorial_photos", "caption", "caption TEXT NOT NULL DEFAULT ''");
 }
 
 async function ensureColumn(table, column, ddl) {
@@ -138,7 +140,7 @@ async function ensureColumn(table, column, ddl) {
 
 async function extraPhotosFor(memorialId) {
   const rows = await all(
-    `SELECT id, photo_path AS "photoPath", sort_order AS "sortOrder"
+    `SELECT id, photo_path AS "photoPath", sort_order AS "sortOrder", caption
      FROM memorial_photos WHERE memorial_id = ? ORDER BY sort_order ASC, created_at ASC`,
     [memorialId]
   );
@@ -146,6 +148,7 @@ async function extraPhotosFor(memorialId) {
     id: row.id,
     url: `/uploads/${row.photoPath}`,
     sortOrder: Number(row.sortOrder),
+    caption: row.caption || "",
   }));
 }
 

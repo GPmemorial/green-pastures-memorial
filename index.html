@@ -43,6 +43,13 @@
         </div>
       </header>
 
+      <div class="season-picker" id="season-picker" role="group" aria-label="Season">
+        <button type="button" data-season="spring" aria-pressed="false"><span class="season-dot" aria-hidden="true"></span>Spring</button>
+        <button type="button" data-season="summer" aria-pressed="false"><span class="season-dot" aria-hidden="true"></span>Summer</button>
+        <button type="button" data-season="fall" aria-pressed="false"><span class="season-dot" aria-hidden="true"></span>Fall</button>
+        <button type="button" data-season="winter" aria-pressed="false"><span class="season-dot" aria-hidden="true"></span>Winter</button>
+      </div>
+
       <p class="hint" id="hint">Drag to look · Tap a stall or plaque to visit</p>
 
       <nav class="jump-bar" aria-label="Quick places">
@@ -116,6 +123,7 @@
               <label class="file-label" id="extra-photo-label" hidden>Extra photos
                 <input name="extraPhotos" type="file" accept="image/*" multiple />
               </label>
+              <div class="extra-photo-drafts" id="add-extra-drafts" hidden></div>
             </fieldset>
 
             <fieldset>
@@ -239,6 +247,7 @@
             <label>Choose photos
               <input name="photos" type="file" accept="image/*" multiple />
             </label>
+            <div class="extra-photo-drafts" id="modal-extra-drafts" hidden></div>
             <button type="submit" class="solid-btn wide">Add these photos</button>
             <button type="button" class="ghost-btn wide" id="photo-more-packs" hidden>Unlock more photos</button>
           </form>

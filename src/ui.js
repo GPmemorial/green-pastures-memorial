@@ -277,10 +277,20 @@ export function createUI({ world }) {
     }
 
     const strip = body.querySelector("#photo-strip");
-    const gallery = [{ url: photo, label: "Main portrait" }, ...(memorial.extraPhotos || []).map((item, index) => ({
+    const gallery = [{ url: photo, label: "Main portrait", caption: "" }, ...(memorial.extraPhotos || []).map((item, index) => ({
       url: item.url,
       label: `Memory photo ${index + 1}`,
+      caption: typeof item === "string" ? "" : item.caption || "",
     }))];
+    const captionEl = document.createElement("p");
+    captionEl.className = "photo-caption";
+    captionEl.id = "photo-caption";
+    captionEl.hidden = true;
+    body.querySelector("#panel-photo").after(captionEl);
+    const showCaption = (item) => {
+      captionEl.textContent = item.caption || "";
+      captionEl.hidden = !item.caption;
+    };
     gallery.forEach((item, index) => {
       const btn = document.createElement("button");
       btn.type = "button";
@@ -292,6 +302,7 @@ export function createUI({ world }) {
       btn.append(img);
       btn.addEventListener("click", () => {
         body.querySelector("#panel-photo").src = item.url;
+        showCaption(item);
         strip.querySelectorAll(".photo-thumb").forEach((thumb) => thumb.classList.remove("active"));
         btn.classList.add("active");
       });
@@ -381,11 +392,56 @@ export function createUI({ world }) {
     syncDoorField();
   }
 
+  // Draft previews: each chosen extra photo gets its own note box underneath.
+  const draftUrls = new WeakMap();
+  function renderExtraDrafts(container, files, limit) {
+    for (const url of draftUrls.get(container) || []) URL.revokeObjectURL(url);
+    const urls = [];
+    draftUrls.set(container, urls);
+    container.innerHTML = "";
+    const chosen = [...files].slice(0, Math.max(0, limit));
+    container.hidden = chosen.length === 0;
+    chosen.forEach((file, index) => {
+      const url = URL.createObjectURL(file);
+      urls.push(url);
+      const card = document.createElement("div");
+      card.className = "extra-photo-draft";
+      const img = document.createElement("img");
+      img.src = url;
+      img.alt = `Extra photo ${index + 1}`;
+      const label = document.createElement("label");
+      label.className = "extra-photo-caption-label";
+      const span = document.createElement("span");
+      span.textContent = `Note for photo ${index + 1}`;
+      const area = document.createElement("textarea");
+      area.className = "extra-photo-caption";
+      area.dataset.draftCaption = String(index);
+      area.maxLength = 240;
+      area.rows = 2;
+      area.placeholder = "Write a note or memory for this photo...";
+      label.append(span, area);
+      card.append(img, label);
+      container.append(card);
+    });
+    if (files.length > chosen.length && chosen.length >= 0) {
+      const note = document.createElement("p");
+      note.className = "note-copy";
+      note.textContent = `Only ${chosen.length} of these photos will fit in the open slots.`;
+      if (chosen.length < files.length) container.append(note);
+    }
+  }
+  function draftCaptions(container) {
+    return [...container.querySelectorAll("[data-draft-caption]")].map((el) => el.value.trim());
+  }
+
   function syncPhotoPackField() {
     const pack = document.querySelector('#add-form input[name="photoPack"]:checked')?.value;
     $("extra-photo-label").hidden = !pack;
     const input = $("add-form").extraPhotos;
     input.multiple = pack === "album-six";
+    const drafts = $("add-extra-drafts");
+    if (!pack) renderExtraDrafts(drafts, [], 0);
+    else renderExtraDrafts(drafts, input.files || [], pack === "album-six" ? 6 : 1);
   }
 
   async function openPhotoModal(memorial) {
@@ -621,6 +677,14 @@ export function createUI({ world }) {
   document.querySelectorAll('#add-form input[name="photoPack"]').forEach((input) => {
     input.addEventListener("change", syncPhotoPackField);
   });
+  $("add-form").extraPhotos.addEventListener("change", syncPhotoPackField);
+  $("extra-photo-form").photos.addEventListener("change", (event) => {
+    const memorial = state.current;
+    const remaining = memorial
+      ? Math.max(0, (memorial.extraPhotoLimit || 0) - (memorial.extraPhotos || []).length)
+      : 0;
+    renderExtraDrafts($("modal-extra-drafts"), event.currentTarget.files || [], remaining);
+  });
 
   $("extra-photo-form").addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -635,9 +699,14 @@ export function createUI({ world }) {
     try {
       let updated = state.current;
       const remaining = Math.max(0, updated.extraPhotoLimit - updated.extraPhotos.length);
+      const captions = draftCaptions($("modal-extra-drafts"));
+      let fileIndex = 0;
       for (const file of files.slice(0, remaining)) {
-        updated = await uploadExtraPhoto(updated.id, await resizePhoto(file));
+        updated = await uploadExtraPhoto(updated.id, await resizePhoto(file), captions[fileIndex] || "");
+        fileIndex += 1;
       }
+      event.currentTarget.reset();
+      renderExtraDrafts($("modal-extra-drafts"), [], 0);
       state.current = updated;
       state.photoPackBrowse = false;
       $("photos-modal").hidden = true;
@@ -703,8 +772,11 @@ export function createUI({ world }) {
             return;
           }
           const limit = packId === "album-six" ? 6 : 1;
+          const captions = draftCaptions($("add-extra-drafts"));
+          let extraIndex = 0;
           for (const extra of extraFiles.slice(0, limit)) {
-            await uploadExtraPhoto(result.memorial.id, await resizePhoto(extra));
+            await uploadExtraPhoto(result.memorial.id, await resizePhoto(extra), captions[extraIndex] || "");
+            extraIndex += 1;
           }
         } catch (err) {
           extraError = err.message;
@@ -712,6 +784,7 @@ export function createUI({ world }) {
       }
       form.reset();
       syncPhotoPackField();
+      renderExtraDrafts($("add-extra-drafts"), [], 0);
       $("photo-preview").hidden = true;
       $("add-modal").hidden = true;
       await refreshList();

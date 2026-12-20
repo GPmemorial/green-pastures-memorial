@@ -98,9 +98,10 @@ export async function confirmCheckout(sessionId) {
   return parse(await fetch(`/api/checkout/session/${encodeURIComponent(sessionId)}`));
 }
 
-export async function uploadExtraPhoto(id, file) {
+export async function uploadExtraPhoto(id, file, caption = "") {
   const data = new FormData();
   data.set("photo", file);
+  if (caption) data.set("caption", caption);
   const result = await parse(
     await fetch(`/api/memorials/${id}/photos`, { method: "POST", body: data })
   );

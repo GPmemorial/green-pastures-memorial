@@ -11,6 +11,7 @@ import {
   woodTexture,
 } from "./textures.js";
 import { buildPastureTrees } from "./trees.js";
+import { createSeasonSystem, seasonForDate, SEASONS } from "./seasons.js";
 
 const EYE = 1.62;
 const DOOR_STYLES = {
@@ -601,7 +602,8 @@ export function createWorld(canvas, hooks = {}) {
   yard.receiveShadow = true;
   pasture.add(yard);
 
-  const path = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 42), makeStandard(dirt, { roughness: 0.95 }));
+  const pathMat = makeStandard(dirt, { roughness: 0.95 });
+  const path = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 42), pathMat);
   path.rotation.x = -Math.PI / 2;
   path.position.set(0, 0.02, 46);
   pasture.add(path);
@@ -636,7 +638,38 @@ export function createWorld(canvas, hooks = {}) {
     [-27, 52, 1.3, "pine"], [27, 54, 1.3, "pine"], [-4, 84, 1.4, "pine"], [5, 86, 1.45, "pine"],
     [-21, 78, 1.3, "pine"], [23, 79, 1.3, "pine"], [-31, 66, 1.25, "oak"], [31, 66, 1.25, "maple"],
   ];
-  pasture.add(buildPastureTrees(treeSpots));
+  const pastureTrees = buildPastureTrees(treeSpots);
+  pasture.userData.trees = pastureTrees;
+  pasture.add(pastureTrees);
+
+  // Seasons: outdoor lighting is separate from the barn's, so the barn stays cozy.
+  const seasons = createSeasonSystem({
+    scene,
+    pasture,
+    sky,
+    grassMaterials: [grassMat, hills.material],
+    pathMaterial: pathMat,
+    mobile: window.innerWidth <= 720,
+  });
+  const indoorLayer = 1;
+  camera.layers.enable(indoorLayer);
+  barn.traverse((obj) => obj.layers.set(indoorLayer));
+  for (const light of [hemi, sun, aisleFill, doorwayGlow]) light.layers.set(indoorLayer);
+  scene.traverse((obj) => {
+    if (obj.isAmbientLight && !seasons.lights.includes(obj)) obj.layers.set(indoorLayer);
+    if (obj.isPointLight) obj.layers.set(indoorLayer);
+  });
+  for (const light of seasons.lights) light.layers.set(0);
+  const outdoorSun = seasons.lights[1];
+  outdoorSun.castShadow = renderer.shadowMap.enabled;
+  outdoorSun.shadow.mapSize.set(1024, 1024);
+  outdoorSun.shadow.camera.near = 2;
+  outdoorSun.shadow.camera.far = 120;
+  outdoorSun.shadow.camera.left = -40;
+  outdoorSun.shadow.camera.right = 40;
+  outdoorSun.shadow.camera.top = 40;
+  outdoorSun.shadow.camera.bottom = -40;
+  sun.castShadow = false;
 
   const memorialRoot = new THREE.Group();
   scene.add(memorialRoot);
@@ -1247,7 +1280,9 @@ export function createWorld(canvas, hooks = {}) {
     const paddockUsed = new Map(list.filter((m) => m.location === "paddock").map((m) => [m.slotIndex, m]));
     for (let i = 0; i < 16; i += 1) {
       const memorial = barnUsed.get(i);
-      memorialRoot.add(memorial ? makeBarnMemorial(memorial) : makeEmptyBarn(i));
+      const barnMemorial = memorial ? makeBarnMemorial(memorial) : makeEmptyBarn(i);
+      barnMemorial.traverse((obj) => obj.layers.set(1));
+      memorialRoot.add(barnMemorial);
     }
     for (let i = 0; i < 12; i += 1) {
       memorialRoot.add(makePaddockMemorial(paddockUsed.get(i), i, Boolean(paddockUsed.get(i))));
@@ -1453,6 +1488,7 @@ export function createWorld(canvas, hooks = {}) {
       hooks.onPlace?.(place);
     }
 
+    seasons.update(t);
     renderer.render(scene, camera);
     requestAnimationFrame(tick);
   }
@@ -1464,5 +1500,7 @@ export function createWorld(canvas, hooks = {}) {
     focusMemorial,
     nudge,
     getPlace: () => currentPlace,
+    setSeason: (season) => seasons.apply(season),
+    getSeason: () => seasons.current,
   };
 }

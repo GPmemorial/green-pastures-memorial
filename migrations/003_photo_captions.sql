@@ -1,0 +1,1 @@
+ALTER TABLE memorial_photos ADD COLUMN IF NOT EXISTS caption TEXT NOT NULL DEFAULT '';

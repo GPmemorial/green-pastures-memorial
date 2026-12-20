@@ -272,10 +272,11 @@ app.post(
       return;
     }
     const filename = await persistPhoto(req.file);
+    const caption = cleanMultiline(req.body?.caption, 240);
     await run(
-      `INSERT INTO memorial_photos (id, memorial_id, photo_path, sort_order, created_at)
-       VALUES (?, ?, ?, ?, ?)`,
-      [id("pic"), memorial.id, filename, memorial.extraPhotos.length, nowIso()]
+      `INSERT INTO memorial_photos (id, memorial_id, photo_path, sort_order, created_at, caption)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [id("pic"), memorial.id, filename, memorial.extraPhotos.length, nowIso(), caption]
     );
     res.status(201).json({ memorial: await getMemorial(memorial.id) });
   })

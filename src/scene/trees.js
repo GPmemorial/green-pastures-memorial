@@ -159,7 +159,48 @@ const LEAF = {
   },
 };
 
-function palette(name) {
+// Seasonal foliage looks. Each maps a leaf's original lightness onto a new
+  // colour ramp, so the painted shading is kept while the hue changes.
+  // kind ids: 0 oak, 1 maple (autumn-toned), 2 maple (green-toned), 3 willow, 4 pine
+  export const TREE_SEASONS = {
+    summer: {
+      // current look, except maples turn lush green
+      ramps: { 1: ["#2f5522", "#4f7a2c", "#7c9c3a", "#b8bc58"] },
+      snow: 0,
+    },
+    spring: {
+      ramps: {
+        0: ["#c98aa6", "#e6aec0", "#f5d3d8", "#fff1e6"],
+        1: ["#d98fae", "#eeaac2", "#f8cfd6", "#fff4ea"],
+        2: ["#d48aa8", "#eca6be", "#f7ccd4", "#fff2e8"],
+        3: ["#6f9a3c", "#9cc455", "#c6de78", "#e8f0a0"],
+        4: ["#2a4c30", "#3e6a3c", "#5e8a48", "#94a856"],
+      },
+      snow: 0,
+    },
+    fall: {
+      ramps: {
+        0: ["#7a2e14", "#b8501c", "#dc7e26", "#f0b644"],
+        1: ["#6e1620", "#a8242a", "#d24a24", "#f09a34"],
+        2: ["#8a2418", "#c2401e", "#e2702a", "#f4b040"],
+        3: ["#8a6a1e", "#bd9428", "#e0bc44", "#f6e08a"],
+      },
+      snow: 0,
+    },
+    winter: {
+      // frosted, bare-ish grey-brown crowns; evergreens stay deep green
+      ramps: {
+        0: ["#4e4640", "#6e655c", "#9a9086", "#d8d2ca"],
+        1: ["#524842", "#726860", "#9e948a", "#dcd6ce"],
+        2: ["#524842", "#726860", "#9e948a", "#dcd6ce"],
+        3: ["#6a6252", "#8a8270", "#b2aa98", "#e0dcd2"],
+        4: ["#223c2a", "#32563a", "#4a7044", "#7a8c50"],
+      },
+      snow: 1,
+    },
+  };
+
+  function palette(name) {
   const p = LEAF[name];
   return {
     deep: new THREE.Color(p.deep),
@@ -571,6 +612,12 @@ export function buildPastureTrees(spots) {
     else if (kind === "pine") info = evergreen(w, f, rand, s);
     else if (kind === "maple") info = broadleaf(w, f, "maple", rand, s, index % 2 ? "maple" : "mapleGreen");
     else info = broadleaf(w, f, "oak", rand, s, "oak");
+    const kindId = kind === "pine" ? 4 : kind === "willow" ? 3 : kind === "maple" ? (index % 2 ? 1 : 2) : 0;
+    for (const g of f) {
+      const n = g.attributes.position.count;
+      const ids = new Float32Array(n).fill(kindId);
+      g.setAttribute("aKind", new THREE.BufferAttribute(ids, 1));
+    }
     const y = groundHeight(x, z);
     const rot = rand() * Math.PI * 2;
     const m = new THREE.Matrix4().compose(
@@ -597,16 +644,76 @@ export function buildPastureTrees(spots) {
     mergeGeometries(foliage, false),
     new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: false })
   );
+  // Seasonal recolouring happens in the shader from the baked base colours,
+  // so switching seasons is instant and costs no geometry rebuilds.
+  const seasonUniforms = {
+    uSkyFill: { value: new THREE.Color("#ffe0b0") },
+    uSeasonOn: { value: 0 },
+    uSnow: { value: 0 },
+    uRamps: { value: Array.from({ length: 20 }, () => new THREE.Color(1, 1, 1)) },
+    uRampOn: { value: [0, 0, 0, 0, 0] },
+  };
+  const baseColors = foliageMesh.geometry.attributes.color.array.slice();
   // Soft translucency: lift the shaded, camera-facing sides of the crowns with
   // a warm glow tinted by each leaf's own colour, so they read lush not murky.
   foliageMesh.material.onBeforeCompile = (shader) => {
-    shader.uniforms.uSkyFill = { value: new THREE.Color("#ffe0b0") };
+    Object.assign(shader.uniforms, seasonUniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute float aKind;\nvarying float vKind;\nvarying vec3 vBaseColor;\nvarying vec3 vSeasonNormal;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvKind = aKind;\nvBaseColor = color;\nvSeasonNormal = normalize(normalMatrix * normal);");
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform vec3 uSkyFill;")
+      .replace(
+        "#include <common>",
+        `#include <common>
+uniform vec3 uSkyFill;
+uniform float uSeasonOn;
+uniform float uSnow;
+uniform vec3 uRamps[20];
+uniform float uRampOn[5];
+varying float vKind;
+varying vec3 vBaseColor;
+varying vec3 vSeasonNormal;
+vec3 seasonLeaf() {
+  if (uSeasonOn < 0.5) return vBaseColor;
+  int k = int(vKind + 0.5);
+  if (uRampOn[k] < 0.5) return vBaseColor;
+  float l = dot(vBaseColor, vec3(0.2126, 0.7152, 0.0722));
+  float t = smoothstep(0.04, 0.5, l);
+  vec3 c = mix(uRamps[k * 4], uRamps[k * 4 + 1], smoothstep(0.0, 0.5, t));
+  c = mix(c, uRamps[k * 4 + 2], smoothstep(0.4, 0.85, t));
+  c = mix(c, uRamps[k * 4 + 3], smoothstep(0.8, 1.0, t) * 0.8);
+  return c;
+}`
+      )
       .replace(
         "#include <emissivemap_fragment>",
         "#include <emissivemap_fragment>\n#ifdef USE_COLOR\ntotalEmissiveRadiance += vColor.rgb * (uSkyFill * 0.26 + vec3(0.05));\n#endif"
+      )
+      .replace("#include <color_fragment>", "#include <color_fragment>\n#ifdef USE_COLOR\ndiffuseColor.rgb = seasonLeaf();\n#endif")
+      .replace(
+        "#include <normal_fragment_maps>",
+        `#include <normal_fragment_maps>
+#ifdef USE_COLOR
+if (uSnow > 0.5) {
+  float up = smoothstep(0.15, 0.7, vSeasonNormal.y);
+  float grain = 0.5 + 0.5 * sin(vBaseColor.g * 90.0 + vBaseColor.r * 57.0);
+  float snowAmt = up * (0.62 + 0.3 * grain) * (vKind > 3.5 ? 1.0 : 0.8);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.93, 0.98), snowAmt);
+}
+#endif`
       );
+  };
+
+  group.userData.setSeason = (season) => {
+    const cfg = TREE_SEASONS[season];
+    seasonUniforms.uSeasonOn.value = cfg ? 1 : 0;
+    seasonUniforms.uSnow.value = cfg ? cfg.snow : 0;
+    for (let k = 0; k < 5; k += 1) {
+      const ramp = cfg?.ramps?.[k];
+      seasonUniforms.uRampOn.value[k] = ramp ? 1 : 0;
+      if (ramp) ramp.forEach((hex, i) => seasonUniforms.uRamps.value[k * 4 + i].set(hex));
+    }
+    foliageMesh.material.needsUpdate = false;
   };
   foliageMesh.castShadow = true;
   foliageMesh.receiveShadow = true;
