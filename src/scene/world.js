@@ -10,6 +10,7 @@ import {
   tongueGrooveTexture,
   woodTexture,
 } from "./textures.js";
+import { buildPastureTrees } from "./trees.js";
 
 const EYE = 1.62;
 const DOOR_STYLES = {
@@ -111,29 +112,6 @@ function hillMesh(grass) {
   const mesh = new THREE.Mesh(geo, makeStandard(grass, { roughness: 0.95 }));
   mesh.receiveShadow = true;
   return mesh;
-}
-
-function makeTree(x, z, scale = 1) {
-  const tree = new THREE.Group();
-  const trunk = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.16 * scale, 0.24 * scale, 2.2 * scale, 7),
-    new THREE.MeshStandardMaterial({ color: 0x5a3b24, roughness: 0.9 })
-  );
-  trunk.position.y = 1.1 * scale;
-  trunk.castShadow = true;
-  tree.add(trunk);
-  const greens = [0x3f6b32, 0x4d7a38, 0x355c2c];
-  for (let i = 0; i < 3; i += 1) {
-    const crown = new THREE.Mesh(
-      new THREE.IcosahedronGeometry((1.15 - i * 0.18) * scale, 0),
-      new THREE.MeshStandardMaterial({ color: greens[i], roughness: 0.92, flatShading: true })
-    );
-    crown.position.set((i - 1) * 0.25 * scale, (2.3 + i * 0.55) * scale, (i % 2) * 0.15);
-    crown.castShadow = true;
-    tree.add(crown);
-  }
-  tree.position.set(x, 0, z);
-  return tree;
 }
 
 function railFence(from, to, woodMat) {
@@ -648,13 +626,17 @@ export function createWorld(canvas, hooks = {}) {
   gate.add(gatePostL, gatePostR, gateLeaf);
   pasture.add(gate);
 
+  // [x, z, scale, kind] — spreading pasture oaks, warm maples, drooping
+  // willows by the fence line, and layered evergreens in the far treeline.
   const treeSpots = [
-    [-12, 38, 1.1], [12.5, 40, 1.2], [-13, 50, 1.3], [13, 52, 1.15],
-    [-11, 60, 1.25], [12, 61, 1.05], [-20, 44, 1.4], [21, 47, 1.35],
-    [-22, 58, 1.5], [20, 57, 1.45], [-8, 72, 1.6], [9, 74, 1.55],
-    [0, 78, 1.8], [-15, 70, 1.4], [16, 71, 1.35],
+    [-12, 38, 1.1, "oak"], [12.5, 40, 1.15, "maple"], [-13, 50, 1.25, "willow"], [13, 52, 1.15, "oak"],
+    [-11, 60, 1.2, "maple"], [12, 61, 1.1, "willow"], [-20, 44, 1.35, "oak"], [21, 47, 1.3, "maple"],
+    [-22, 58, 1.4, "oak"], [20, 57, 1.35, "willow"], [-8, 72, 1.35, "pine"], [9, 74, 1.3, "pine"],
+    [0, 78, 1.5, "pine"], [-15, 70, 1.25, "pine"], [16, 71, 1.25, "oak"],
+    [-27, 52, 1.3, "pine"], [27, 54, 1.3, "pine"], [-4, 84, 1.4, "pine"], [5, 86, 1.45, "pine"],
+    [-21, 78, 1.3, "pine"], [23, 79, 1.3, "pine"], [-31, 66, 1.25, "oak"], [31, 66, 1.25, "maple"],
   ];
-  for (const [x, z, s] of treeSpots) pasture.add(makeTree(x, z, s));
+  pasture.add(buildPastureTrees(treeSpots));
 
   const memorialRoot = new THREE.Group();
   scene.add(memorialRoot);
