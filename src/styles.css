@@ -85,7 +85,7 @@ html, body {
   pointer-events: none;
 }
 
-.brand, .top-actions, .jump-bar, .mobile-nav, .hint, .drawer, .panel, .modal, .toast, .site-footer, .season-picker {
+.brand, .top-actions, .jump-bar, .mobile-nav, .hint, .drawer, .panel, .modal, .toast, .site-footer {
   pointer-events: auto;
 }
 
@@ -893,62 +893,6 @@ legend { padding: 0 4px; font-weight: 700; }
   white-space: pre-line;
 }
 .photo-caption[hidden] { display: none; }
-
-/* Season picker: a slim vertical pill on the right edge, clear of the header and bottom stack */
-.season-picker {
-  position: fixed;
-  right: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 12;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 5px;
-  border-radius: 20px;
-  background: rgba(247, 240, 228, 0.88);
-  box-shadow: var(--shadow);
-  backdrop-filter: blur(10px);
-}
-.season-picker button {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  border: 0;
-  cursor: pointer;
-  border-radius: 999px;
-  padding: 7px 12px 7px 9px;
-  background: transparent;
-  color: var(--walnut);
-  font-weight: 700;
-  font-size: 13px;
-}
-.season-picker button[aria-pressed="true"] {
-  background: #5a3b24;
-  color: #f8efe0;
-}
-.season-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  flex: 0 0 auto;
-}
-[data-season="spring"] .season-dot { background: #f0a8c0; }
-[data-season="summer"] .season-dot { background: #5f9a3a; }
-[data-season="fall"] .season-dot { background: #d8702a; }
-[data-season="winter"] .season-dot { background: #9fb6dc; box-shadow: inset 0 0 0 1px rgba(60, 80, 120, 0.25); }
-
-@media (max-width: 720px) {
-  .season-picker {
-    right: 8px;
-    padding: 4px;
-  }
-  .season-picker button {
-    padding: 6px 9px 6px 7px;
-    font-size: 12px;
-    gap: 5px;
-  }
-}
 
 /* Portrait frames in the memorial viewer */
 .portrait-frame {
