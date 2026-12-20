@@ -91,6 +91,56 @@ export function grassTexture() {
   }, 512, [18, 18]);
 }
 
+export function paverTexture() {
+  return canvasTexture((ctx, size) => {
+    ctx.fillStyle = "#4a2c24";
+    ctx.fillRect(0, 0, size, size);
+    const cols = 8;
+    const rows = 14;
+    const bw = size / cols;
+    const bh = size / rows;
+    for (let row = 0; row < rows; row += 1) {
+      const offset = row % 2 === 0 ? 0 : bw / 2;
+      for (let col = -1; col < cols + 1; col += 1) {
+        const x = col * bw + offset;
+        const y = row * bh;
+        const warm = 78 + ((row * 17 + col * 11) % 36);
+        ctx.fillStyle = `rgb(${warm + 62}, ${warm + 18}, ${warm - 8})`;
+        ctx.fillRect(x + 2, y + 2, bw - 4, bh - 4);
+        ctx.fillStyle = "rgba(255, 214, 170, 0.1)";
+        ctx.fillRect(x + 4, y + 4, bw - 10, 2);
+        ctx.fillStyle = "rgba(40, 18, 12, 0.16)";
+        ctx.fillRect(x + 4, y + bh - 6, bw - 8, 2);
+      }
+    }
+    noise(ctx, size, 14);
+  }, 512, [5, 18]);
+}
+
+export function tongueGrooveTexture() {
+  return canvasTexture((ctx, size) => {
+    ctx.fillStyle = "#c49258";
+    ctx.fillRect(0, 0, size, size);
+    const board = size / 12;
+    for (let i = 0; i < 12; i += 1) {
+      const shade = 158 + ((i * 11) % 22);
+      ctx.fillStyle = `rgb(${shade + 36}, ${shade - 8}, ${shade - 52})`;
+      ctx.fillRect(0, i * board, size, board - 1);
+      ctx.fillStyle = "rgba(92, 52, 22, 0.28)";
+      ctx.fillRect(0, i * board + board - 2, size, 2);
+      for (let g = 0; g < 10; g += 1) {
+        ctx.strokeStyle = `rgba(110, 64, 28, ${0.05 + Math.random() * 0.08})`;
+        ctx.beginPath();
+        const y = i * board + 3 + Math.random() * (board - 6);
+        ctx.moveTo(0, y);
+        ctx.lineTo(size, y + (Math.random() - 0.5) * 3);
+        ctx.stroke();
+      }
+    }
+    noise(ctx, size, 10);
+  }, 512, [2, 2]);
+}
+
 export function dirtTexture() {
   return canvasTexture((ctx, size) => {
     ctx.fillStyle = "#8a6a45";

@@ -4,23 +4,25 @@ import {
   dirtTexture,
   grassTexture,
   makeStandard,
+  paverTexture,
   plankFloorTexture,
+  tongueGrooveTexture,
   woodTexture,
 } from "./textures.js";
 
 const EYE = 1.62;
 const DOOR_STYLES = {
-  "classic-oak": { wood: "#8a5a32", trim: "#6a4324", metal: "#c4a46a" },
-  "dark-walnut": { wood: "#3f2a22", trim: "#2a1b16", metal: "#d0b27a" },
-  "weathered-barnwood": { wood: "#7d6d5c", trim: "#5b5046", metal: "#b7a48a" },
-  "white-trim": { wood: "#8d6844", trim: "#f4efe6", metal: "#c4a46a" },
+  "classic-oak": { kind: "arched", wood: "#c4965c", trim: "#1a1a1c", metal: "#d4b06a" },
+  "dark-walnut": { kind: "dutch", wood: "#3f2a22", trim: "#1c1c1e", metal: "#d0b27a" },
+  "weathered-barnwood": { kind: "xbrace", wood: "#8a6848", trim: "#1a1a1c", metal: "#c4a46a" },
+  "white-trim": { kind: "uyoke", wood: "#b88852", trim: "#161618", metal: "#d4b06a" },
 };
 
 const PLACE_LABEL = {
-  "classic-oak": "Classic Oak Dutch Door",
-  "dark-walnut": "Dark Walnut",
-  "weathered-barnwood": "Weathered Barnwood",
-  "white-trim": "White-Trimmed Barn Door",
+  "classic-oak": "Arched Iron & Brass Finial",
+  "dark-walnut": "Classic Dark Walnut Dutch Door",
+  "weathered-barnwood": "Rustic X-Brace Sliding Door",
+  "white-trim": "Curved U-Yolk Sliding Door",
 };
 
 export function doorStyleLabel(style) {
@@ -32,17 +34,15 @@ export function slotPose(location, slotIndex) {
     const side = slotIndex % 2 === 0 ? -1 : 1;
     const row = Math.floor(slotIndex / 2);
     const z = 3.3 + row * 2.85;
-    const yaw = side < 0 ? 2.08 : -2.08;
-    const frontX = Math.sin(yaw);
-    const frontZ = Math.cos(yaw);
+    const yaw = side < 0 ? Math.PI / 2 : -Math.PI / 2;
     return {
-      x: side * 2.02,
+      x: side * 2.28,
       y: 0,
       z,
       yaw,
-      standX: side * 0.55,
-      standZ: z + frontZ * 1.15,
-      lookX: side * 2.02,
+      standX: side * 0.7,
+      standZ: z,
+      lookX: side * 2.28,
       lookZ: z,
     };
   }
@@ -203,7 +203,7 @@ export function createWorld(canvas, hooks = {}) {
   renderer.shadowMap.enabled = window.innerWidth > 720;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.08;
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xe7c49a, 42, 110);
@@ -212,9 +212,9 @@ export function createWorld(canvas, hooks = {}) {
   const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.08, 180);
   camera.rotation.order = "YXZ";
 
-  const hemi = new THREE.HemisphereLight(0xffe6c4, 0x6a7344, 1.05);
+  const hemi = new THREE.HemisphereLight(0xffd4a4, 0x5a3826, 0.72);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xffd2a0, 1.55);
+  const sun = new THREE.DirectionalLight(0xffe2b4, 1.42);
   sun.position.set(18, 16, 48);
   sun.castShadow = renderer.shadowMap.enabled;
   sun.shadow.mapSize.set(1024, 1024);
@@ -225,35 +225,57 @@ export function createWorld(canvas, hooks = {}) {
   sun.shadow.camera.top = 30;
   sun.shadow.camera.bottom = -30;
   scene.add(sun);
-  scene.add(new THREE.AmbientLight(0xffe6c8, 0.38));
+  scene.add(new THREE.AmbientLight(0xffd0a0, 0.2));
+  const aisleFill = new THREE.DirectionalLight(0xffc078, 0.38);
+  aisleFill.position.set(0, 5.4, 8);
+  scene.add(aisleFill);
+  const doorwayGlow = new THREE.DirectionalLight(0xfff3d4, 0.85);
+  doorwayGlow.position.set(0, 3.6, 36);
+  scene.add(doorwayGlow);
 
-  for (const z of [5, 12, 19]) {
-    const lamp = new THREE.PointLight(0xffd2a0, 28, 16, 1.4);
-    lamp.position.set(0, 3.5, z);
+  for (const z of [6.4, 13.4, 20.4]) {
+    const lamp = new THREE.PointLight(0xffbe78, 52, 16, 1.28);
+    lamp.position.set(0, 4.62, z);
     scene.add(lamp);
+  }
+  for (const z of [8.4, 18.2]) {
+    const fill = new THREE.PointLight(0xffc890, 14, 9, 1.7);
+    fill.position.set(0, 2.9, z);
+    scene.add(fill);
   }
 
   const sky = new THREE.Mesh(new THREE.SphereGeometry(140, 24, 16), skyMaterial());
   scene.add(sky);
 
-  const oak = woodTexture("#8a5a32", "#5a381c", [2, 3]);
-  const darkWood = woodTexture("#4a3122", "#2a1b12", [2, 3]);
+  const oak = tongueGrooveTexture();
+  const darkWood = woodTexture("#6a4528", "#3a2414", [2, 3]);
   const floorMap = plankFloorTexture();
+  const paverMap = paverTexture();
   const grass = grassTexture();
   const dirt = dirtTexture();
-  const oakMat = makeStandard(oak);
-  const beamMat = makeStandard(darkWood);
+  const oakMat = makeStandard(oak, { roughness: 0.78 });
+  const beamMat = makeStandard(darkWood, { roughness: 0.7 });
   const floorMat = makeStandard(floorMap, { roughness: 0.78 });
+  const paverMat = makeStandard(paverMap, { roughness: 0.82 });
   const grassMat = makeStandard(grass, { roughness: 0.96 });
+  const ironMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.42, metalness: 0.72 });
+  const brassMat = new THREE.MeshStandardMaterial({ color: 0xd4b06a, roughness: 0.32, metalness: 0.78 });
+  const honeyMat = makeStandard(woodTexture("#c4965c", "#8a5a30", [1, 2]), { roughness: 0.74 });
 
   const barn = new THREE.Group();
   scene.add(barn);
 
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(14.6, 26.4), floorMat);
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.set(0, 0.01, 13);
-  floor.receiveShadow = true;
-  barn.add(floor);
+  const stallFloor = new THREE.Mesh(new THREE.PlaneGeometry(14.6, 26.4), floorMat);
+  stallFloor.rotation.x = -Math.PI / 2;
+  stallFloor.position.set(0, 0.005, 13);
+  stallFloor.receiveShadow = true;
+  barn.add(stallFloor);
+
+  const aisle = new THREE.Mesh(new THREE.PlaneGeometry(4.15, 26.2), paverMat);
+  aisle.rotation.x = -Math.PI / 2;
+  aisle.position.set(0, 0.02, 13);
+  aisle.receiveShadow = true;
+  barn.add(aisle);
 
   function wall(w, h, d, x, y, z, mat = oakMat) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
@@ -264,69 +286,328 @@ export function createWorld(canvas, hooks = {}) {
     return mesh;
   }
 
-  wall(0.28, 4.6, 26.4, -7.35, 2.3, 13);
-  wall(0.28, 4.6, 26.4, 7.35, 2.3, 13);
-  wall(14.8, 4.6, 0.28, 0, 2.3, 0.05);
-  wall(5.3, 4.6, 0.28, -4.7, 2.3, 26.15);
-  wall(5.3, 4.6, 0.28, 4.7, 2.3, 26.15);
-  wall(4.3, 1.3, 0.28, 0, 3.95, 26.15);
+  function addBeam(w, h, d, x, y, z, rotZ = 0) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), beamMat);
+    mesh.position.set(x, y, z);
+    mesh.rotation.z = rotZ;
+    mesh.castShadow = true;
+    barn.add(mesh);
+    return mesh;
+  }
 
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(15.4, 0.22, 27), beamMat);
-  roof.position.set(0, 4.7, 13);
-  barn.add(roof);
+  function addBeamBetween(ax, ay, az, bx, by, bz, thickness = 0.16) {
+    const dx = bx - ax;
+    const dy = by - ay;
+    const dz = bz - az;
+    const len = Math.hypot(dx, dy, dz);
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(thickness, len, thickness), beamMat);
+    mesh.position.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2);
+    mesh.quaternion.setFromUnitVectors(
+      new THREE.Vector3(0, 1, 0),
+      new THREE.Vector3(dx, dy, dz).normalize()
+    );
+    mesh.castShadow = true;
+    barn.add(mesh);
+    return mesh;
+  }
 
-  const ceiling = new THREE.Mesh(
-    new THREE.PlaneGeometry(14.6, 26.2),
-    new THREE.MeshStandardMaterial({ color: 0x8a5a34, roughness: 0.9, side: THREE.DoubleSide })
-  );
-  ceiling.rotation.x = Math.PI / 2;
-  ceiling.position.set(0, 4.48, 13);
-  barn.add(ceiling);
+  function addGusset(x, y, z) {
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.48, 0.04), ironMat);
+    plate.position.set(x, y, z);
+    barn.add(plate);
+    for (const [dx, dy] of [[-0.14, -0.14], [0.14, -0.14], [-0.14, 0.14], [0.14, 0.14]]) {
+      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.055, 6), ironMat);
+      bolt.rotation.x = Math.PI / 2;
+      bolt.position.set(x + dx, y + dy, z + 0.03);
+      barn.add(bolt);
+    }
+  }
 
-  for (let z = 2; z <= 24; z += 3.4) {
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(14.4, 0.18, 0.22), beamMat);
-    beam.position.set(0, 4.35, z);
-    barn.add(beam);
+  const EAVE_Y = 6.28;
+  const RIDGE_Y = 7.95;
+  const HALF_W = 7.2;
+
+  wall(0.28, 6.35, 26.4, -7.35, 3.18, 13);
+  wall(0.28, 6.35, 26.4, 7.35, 3.18, 13);
+  wall(14.8, 6.35, 0.28, 0, 3.18, 0.05);
+  wall(4.55, 6.35, 0.28, -5.1, 3.18, 26.15);
+  wall(4.55, 6.35, 0.28, 5.1, 3.18, 26.15);
+  wall(5.7, 2.15, 0.28, 0, 5.28, 26.15);
+
+  const vaultMat = makeStandard(tongueGrooveTexture(), { roughness: 0.78, side: THREE.DoubleSide });
+  const gableMat = makeStandard(tongueGrooveTexture(), { roughness: 0.8, side: THREE.DoubleSide });
+  const slopeLen = Math.hypot(HALF_W, RIDGE_Y - EAVE_Y);
+  const slopeAngle = Math.atan2(RIDGE_Y - EAVE_Y, HALF_W);
+  for (const side of [-1, 1]) {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * HALF_W * 0.5, (EAVE_Y + RIDGE_Y) * 0.5, 13);
+    pivot.rotation.z = -side * slopeAngle;
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(slopeLen + 0.2, 26.6), vaultMat);
+    panel.rotation.x = -Math.PI / 2;
+    panel.receiveShadow = true;
+    pivot.add(panel);
+    barn.add(pivot);
+
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(slopeLen + 0.35, 0.1, 27.1), beamMat);
+    roof.position.set(side * HALF_W * 0.5, (EAVE_Y + RIDGE_Y) * 0.5 + 0.12, 13);
+    roof.rotation.z = -side * slopeAngle;
+    barn.add(roof);
+  }
+
+  const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.26, 26.6), beamMat);
+  ridge.position.set(0, RIDGE_Y - 0.08, 13);
+  ridge.castShadow = true;
+  barn.add(ridge);
+
+  function addGable(z, face) {
+    const shape = new THREE.Shape();
+    shape.moveTo(-7.25, EAVE_Y - 0.05);
+    shape.lineTo(0, RIDGE_Y + 0.02);
+    shape.lineTo(7.25, EAVE_Y - 0.05);
+    shape.closePath();
+    const gable = new THREE.Mesh(new THREE.ShapeGeometry(shape), gableMat);
+    gable.position.set(0, 0, z);
+    if (face < 0) gable.rotation.y = Math.PI;
+    barn.add(gable);
+  }
+  addGable(0.22, 1);
+  addGable(25.98, -1);
+
+  for (let i = 0; i < 8; i += 1) {
+    const z = 1.7 + i * 3.2;
+    addBeam(14.3, 0.24, 0.28, 0, 5.92, z);
+    addBeam(0.18, RIDGE_Y - 5.92, 0.18, 0, (RIDGE_Y + 5.92) / 2, z);
+    for (const side of [-1, 1]) {
+      addBeam(0.34, 5.92, 0.34, side * 2.72, 2.96, z);
+      addBeamBetween(side * 2.72, 4.55, z, side * 1.35, 5.92, z, 0.16);
+      addBeamBetween(side * 2.72, 5.92, z, side * 0.15, RIDGE_Y - 0.12, z, 0.14);
+      addBeamBetween(side * 6.95, EAVE_Y - 0.08, z, side * 0.12, RIDGE_Y - 0.1, z, 0.12);
+      addGusset(side * 2.52, 5.72, z + 0.18);
+      addGusset(side * 2.52, 4.85, z + 0.18);
+    }
   }
 
   for (const side of [-1, 1]) {
     for (let i = 0; i < 8; i += 1) {
       const z = 3.3 + i * 2.85;
-      wall(4.7, 3.3, 0.12, side * 4.7, 1.65, z - 1.4);
-      const back = new THREE.Mesh(
-        new THREE.BoxGeometry(0.12, 3.3, 2.7),
-        oakMat
-      );
-      back.position.set(side * 7.05, 1.65, z);
+      wall(4.5, 3.55, 0.12, side * 4.85, 1.78, z - 1.4);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.12, 3.55, 2.7), oakMat);
+      back.position.set(side * 7.05, 1.78, z);
+      back.receiveShadow = true;
       barn.add(back);
     }
-    wall(4.7, 3.3, 0.12, side * 4.7, 1.65, 3.3 + 7 * 2.85 + 1.4);
+    wall(4.5, 3.55, 0.12, side * 4.85, 1.78, 3.3 + 7 * 2.85 + 1.4);
   }
 
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0xffe7c4,
+    emissive: 0xffd09a,
+    emissiveIntensity: 0.62,
+    roughness: 0.22,
+    metalness: 0.04,
+  });
   for (const side of [-1, 1]) {
-    for (const z of [6.5, 13.5, 20.5]) {
-      const pane = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.3, 0.9),
-        new THREE.MeshStandardMaterial({
-          color: 0xffe2b0,
-          emissive: 0xffc98a,
-          emissiveIntensity: 0.55,
-          roughness: 0.4,
-        })
-      );
-      pane.position.set(side * 7.18, 3.35, z);
+    for (const z of [3.6, 8.2, 12.8, 17.4, 22.0]) {
+      const pane = new THREE.Mesh(new THREE.PlaneGeometry(1.55, 0.7), glassMat);
+      pane.position.set(side * 7.18, 5.42, z);
       pane.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
       barn.add(pane);
+      const frameZ = side * 7.15;
+      const top = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 1.68), ironMat);
+      top.position.set(frameZ, 5.8, z);
+      const bot = top.clone();
+      bot.position.y = 5.04;
+      const left = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.8, 0.05), ironMat);
+      left.position.set(frameZ, 5.42, z - 0.82);
+      const right = left.clone();
+      right.position.z = z + 0.82;
+      const mullionV = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.7, 0.035), ironMat);
+      mullionV.position.set(frameZ, 5.42, z);
+      const mullionH = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.035, 1.55), ironMat);
+      mullionH.position.set(frameZ, 5.42, z);
+      barn.add(top, bot, left, right, mullionV, mullionH);
     }
   }
 
-  const leftDoor = new THREE.Mesh(new THREE.BoxGeometry(0.12, 3.1, 1.7), beamMat);
-  leftDoor.position.set(-2.15, 1.55, 26.7);
-  leftDoor.rotation.y = 0.7;
+  const sconceGlow = new THREE.MeshStandardMaterial({
+    color: 0xffe2b0,
+    emissive: 0xffc078,
+    emissiveIntensity: 1.7,
+    roughness: 0.32,
+  });
+  function addSconce(x, y, z, facing) {
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.38, 10), ironMat);
+    body.position.set(x, y, z);
+    barn.add(body);
+    const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.07, 8), sconceGlow);
+    glow.position.set(x + facing * 0.015, y + 0.22, z);
+    barn.add(glow);
+    const glowDown = glow.clone();
+    glowDown.position.y = y - 0.22;
+    barn.add(glowDown);
+  }
+
+  for (const z of [4.9, 11.3, 17.7, 23.3]) {
+    addSconce(-2.52, 2.95, z, 1);
+    addSconce(2.52, 2.95, z, -1);
+  }
+
+  function addChandelier(z, wagonWheel) {
+    const group = new THREE.Group();
+    const radius = wagonWheel ? 1.05 : 0.78;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.05, 8, 32), ironMat);
+    ring.rotation.x = Math.PI / 2;
+    group.add(ring);
+    if (wagonWheel) {
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.08, 10), ironMat);
+      group.add(hub);
+    } else {
+      const inner = new THREE.Mesh(
+        new THREE.TorusGeometry(0.46, 0.035, 8, 24),
+        new THREE.MeshStandardMaterial({
+          color: 0xf0d7a0,
+          emissive: 0xffc878,
+          emissiveIntensity: 1.15,
+          roughness: 0.28,
+          metalness: 0.45,
+        })
+      );
+      inner.rotation.x = Math.PI / 2;
+      group.add(inner);
+      const halo = new THREE.Mesh(
+        new THREE.TorusGeometry(radius, 0.02, 6, 28),
+        new THREE.MeshStandardMaterial({
+          color: 0xffe2b0,
+          emissive: 0xffb45a,
+          emissiveIntensity: 1.4,
+          roughness: 0.3,
+        })
+      );
+      halo.rotation.x = Math.PI / 2;
+      group.add(halo);
+    }
+    const candles = wagonWheel ? 12 : 10;
+    for (let i = 0; i < candles; i += 1) {
+      const angle = (i / candles) * Math.PI * 2;
+      if (wagonWheel) {
+        const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, radius, 5), ironMat);
+        spoke.rotation.z = Math.PI / 2;
+        spoke.rotation.y = angle;
+        spoke.position.set(Math.cos(angle) * radius * 0.5, 0.02, Math.sin(angle) * radius * 0.5);
+        group.add(spoke);
+      }
+      const candle = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.022, 0.026, 0.28, 6),
+        new THREE.MeshStandardMaterial({ color: 0xf7f0de, roughness: 0.5 })
+      );
+      candle.position.set(Math.cos(angle) * radius, 0.2, Math.sin(angle) * radius);
+      group.add(candle);
+      const flame = new THREE.Mesh(
+        new THREE.SphereGeometry(0.042, 8, 8),
+        new THREE.MeshStandardMaterial({
+          color: 0xffe7b0,
+          emissive: 0xffb45a,
+          emissiveIntensity: 2.6,
+          roughness: 0.28,
+        })
+      );
+      flame.position.set(Math.cos(angle) * radius, 0.38, Math.sin(angle) * radius);
+      group.add(flame);
+    }
+    const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.55, 6), ironMat);
+    chain.position.y = 0.95;
+    group.add(chain);
+    group.position.set(0, 4.72, z);
+    barn.add(group);
+  }
+
+  addChandelier(6.4, true);
+  addChandelier(13.4, false);
+  addChandelier(20.4, true);
+
+  const loft = new THREE.Mesh(new THREE.BoxGeometry(12.6, 0.18, 3.05), honeyMat);
+  loft.position.set(0, 3.82, 24.45);
+  loft.castShadow = true;
+  loft.receiveShadow = true;
+  barn.add(loft);
+  const loftFace = new THREE.Mesh(new THREE.BoxGeometry(12.6, 0.42, 0.1), honeyMat);
+  loftFace.position.set(0, 3.62, 22.95);
+  barn.add(loftFace);
+  for (const x of [-4.4, 4.4]) {
+    const hay = new THREE.Mesh(
+      new THREE.BoxGeometry(1.15, 0.55, 0.7),
+      new THREE.MeshStandardMaterial({ color: 0xc9a24e, roughness: 0.95 })
+    );
+    hay.position.set(x, 4.48, 24.2);
+    hay.scale.set(1.15, 1.45, 1.05);
+    barn.add(hay);
+  }
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(12.3, 0.055, 0.055), ironMat);
+  rail.position.set(0, 4.72, 22.92);
+  barn.add(rail);
+  const railLow = rail.clone();
+  railLow.position.y = 4.08;
+  barn.add(railLow);
+  for (let x = -5.9; x <= 5.9; x += 0.34) {
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.82, 6), ironMat);
+    bar.position.set(x, 4.32, 22.92);
+    barn.add(bar);
+  }
+
+  const clockCanvas = document.createElement("canvas");
+  clockCanvas.width = 256;
+  clockCanvas.height = 256;
+  const clockCtx = clockCanvas.getContext("2d");
+  clockCtx.fillStyle = "#f4efe6";
+  clockCtx.beginPath();
+  clockCtx.arc(128, 128, 118, 0, Math.PI * 2);
+  clockCtx.fill();
+  clockCtx.strokeStyle = "#2a2118";
+  clockCtx.lineWidth = 10;
+  clockCtx.stroke();
+  clockCtx.fillStyle = "#2a2118";
+  clockCtx.font = "700 22px Georgia, serif";
+  clockCtx.textAlign = "center";
+  clockCtx.fillText("XII", 128, 48);
+  clockCtx.strokeStyle = "#2a2118";
+  clockCtx.lineWidth = 8;
+  clockCtx.beginPath();
+  clockCtx.moveTo(128, 128);
+  clockCtx.lineTo(128, 46);
+  clockCtx.stroke();
+  clockCtx.strokeStyle = "#8a3b2a";
+  clockCtx.lineWidth = 7;
+  clockCtx.beginPath();
+  clockCtx.moveTo(128, 128);
+  clockCtx.lineTo(188, 156);
+  clockCtx.stroke();
+  clockCtx.fillStyle = "#2a2118";
+  clockCtx.beginPath();
+  clockCtx.arc(128, 128, 8, 0, Math.PI * 2);
+  clockCtx.fill();
+  const clockMap = new THREE.CanvasTexture(clockCanvas);
+  clockMap.colorSpace = THREE.SRGBColorSpace;
+  const barnClock = new THREE.Mesh(
+    new THREE.CircleGeometry(0.62, 32),
+    new THREE.MeshBasicMaterial({ map: clockMap, toneMapped: false, side: THREE.DoubleSide })
+  );
+  const clockPlaque = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.55, 0.06), honeyMat);
+  clockPlaque.position.set(0, 5.62, 22.88);
+  barn.add(clockPlaque);
+  barnClock.position.set(0, 5.62, 22.84);
+  barnClock.rotation.y = Math.PI;
+  barn.add(barnClock);
+  const clockRim = new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.04, 8, 28), ironMat);
+  clockRim.position.set(0, 5.62, 22.82);
+  barn.add(clockRim);
+
+  const leftDoor = new THREE.Mesh(new THREE.BoxGeometry(0.12, 3.55, 2.05), honeyMat);
+  leftDoor.position.set(-2.7, 1.78, 26.62);
+  leftDoor.rotation.y = 0.95;
   barn.add(leftDoor);
   const rightDoor = leftDoor.clone();
-  rightDoor.position.x = 2.15;
-  rightDoor.rotation.y = -0.7;
+  rightDoor.position.x = 2.7;
+  rightDoor.rotation.y = -0.95;
   barn.add(rightDoor);
 
   const pasture = new THREE.Group();
@@ -482,7 +763,7 @@ export function createWorld(canvas, hooks = {}) {
           new THREE.MeshStandardMaterial({ color: i % 2 ? 0xe8d36a : 0xd9e7f2, roughness: 0.6 })
         );
       }
-      mesh.position.set(-0.28 + (i % 4) * 0.16, 0.08, 0.42);
+      mesh.position.set(-0.28 + (i % 4) * 0.16, 0.08, 0.34);
       parent.add(mesh);
     });
   }
@@ -591,123 +872,205 @@ export function createWorld(canvas, hooks = {}) {
       const accent = shopAccent(gift.itemId);
       const col = index % 4;
       const row = Math.floor(index / 4);
-      accent.position.set(-0.42 + col * 0.28, 0.02, 0.52 + row * 0.26);
+      accent.position.set(-0.42 + col * 0.28, 0.02, 0.36 + row * 0.22);
       parent.add(accent);
     });
   }
 
-  function makeBarnMemorial(memorial) {
-    const pose = slotPose("barn", memorial.slotIndex);
-    const style = DOOR_STYLES[memorial.doorStyle] || DOOR_STYLES["classic-oak"];
-    const group = new THREE.Group();
-    group.position.set(pose.x, 0, pose.z);
-    group.rotation.y = pose.yaw;
+  function addGrilleBars(group, y, height, skipCenter) {
+    for (let i = -5; i <= 5; i += 1) {
+      if (skipCenter && Math.abs(i) <= 1) continue;
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, height, 6), ironMat);
+      bar.position.set(i * 0.145, y, 0.07);
+      group.add(bar);
+    }
+  }
 
-    const doorMat = new THREE.MeshStandardMaterial({ color: style.wood, roughness: 0.82 });
-    const trimMat = new THREE.MeshStandardMaterial({ color: style.trim, roughness: 0.7 });
-    const lower = new THREE.Mesh(new THREE.BoxGeometry(1.52, 1.12, 0.08), doorMat);
+  function addSlidingTrack(group) {
+    const track = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.05, 0.07), ironMat);
+    track.position.set(0, 2.72, 0.1);
+    group.add(track);
+    for (const x of [-0.62, 0.62]) {
+      const hanger = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 0.05), ironMat);
+      hanger.position.set(x, 2.62, 0.1);
+      group.add(hanger);
+      const roller = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.04, 10), ironMat);
+      roller.rotation.z = Math.PI / 2;
+      roller.position.set(x, 2.74, 0.12);
+      group.add(roller);
+    }
+  }
+
+  function buildStallFront(styleId, memorial, slotIndex) {
+    const style = DOOR_STYLES[styleId] || DOOR_STYLES["classic-oak"];
+    const group = new THREE.Group();
+    const woodMat = new THREE.MeshStandardMaterial({ color: style.wood, roughness: 0.72 });
+    const seamMat = new THREE.MeshStandardMaterial({ color: 0x6a4528, roughness: 0.8 });
+
+    const lower = new THREE.Mesh(new THREE.BoxGeometry(1.66, 1.2, 0.08), woodMat);
     lower.position.set(0, 0.62, 0);
     lower.castShadow = true;
-    const upper = new THREE.Mesh(new THREE.BoxGeometry(1.52, 1.12, 0.08), doorMat);
-    upper.position.set(0, 1.82, 0);
-    upper.castShadow = true;
-    group.add(lower, upper);
+    group.add(lower);
 
-    const split = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.06, 0.1), trimMat);
-    split.position.set(0, 1.2, 0.02);
-    group.add(split);
+    for (const x of [-0.78, -0.52, -0.26, 0, 0.26, 0.52, 0.78]) {
+      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.014, 1.16, 0.018), seamMat);
+      seam.position.set(x, 0.62, 0.05);
+      group.add(seam);
+    }
 
-    const frameL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.52, 0.1), trimMat);
-    frameL.position.set(-0.82, 1.24, 0.02);
-    const frameR = frameL.clone();
-    frameR.position.x = 0.82;
-    const frameT = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.1, 0.1), trimMat);
-    frameT.position.set(0, 2.46, 0.02);
-    group.add(frameL, frameR, frameT);
+    const postL = new THREE.Mesh(new THREE.BoxGeometry(0.09, 2.78, 0.09), ironMat);
+    postL.position.set(-0.9, 1.39, 0.04);
+    const postR = postL.clone();
+    postR.position.x = 0.9;
+    group.add(postL, postR);
+
+    const midRail = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.07, 0.08), ironMat);
+    midRail.position.set(0, 1.24, 0.05);
+    group.add(midRail);
+
+    if (style.kind === "arched") {
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.038, 8, 22, Math.PI), ironMat);
+      arch.position.set(0, 2.16, 0.05);
+      group.add(arch);
+      addGrilleBars(group, 1.76, 0.98, Boolean(memorial));
+      for (const x of [-0.9, 0.9]) {
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.034, 0.08, 8), brassMat);
+        neck.position.set(x, 2.82, 0.04);
+        group.add(neck);
+        const finial = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 12), brassMat);
+        finial.position.set(x, 2.9, 0.04);
+        group.add(finial);
+      }
+    } else if (style.kind === "uyoke") {
+      const top = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.07, 0.08), ironMat);
+      top.position.set(0, 2.54, 0.05);
+      group.add(top);
+      const yoke = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.036, 8, 20, Math.PI), ironMat);
+      yoke.rotation.z = Math.PI;
+      yoke.position.set(0, 2.08, 0.08);
+      group.add(yoke);
+      const yokeDropL = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.36, 0.045), ironMat);
+      yokeDropL.position.set(-0.4, 1.9, 0.08);
+      const yokeDropR = yokeDropL.clone();
+      yokeDropR.position.x = 0.4;
+      group.add(yokeDropL, yokeDropR);
+      addGrilleBars(group, 1.88, 1.18, true);
+      addSlidingTrack(group);
+    } else if (style.kind === "xbrace") {
+      const top = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.07, 0.08), ironMat);
+      top.position.set(0, 2.54, 0.05);
+      group.add(top);
+      addGrilleBars(group, 1.88, 1.18, Boolean(memorial));
+      const braceA = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.08, 0.035), woodMat);
+      braceA.position.set(0, 0.58, 0.055);
+      braceA.rotation.z = 0.58;
+      const braceB = braceA.clone();
+      braceB.rotation.z = -0.58;
+      const ironA = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.025, 0.02), ironMat);
+      ironA.position.set(0, 0.58, 0.078);
+      ironA.rotation.z = 0.58;
+      const ironB = ironA.clone();
+      ironB.rotation.z = -0.58;
+      group.add(braceA, braceB, ironA, ironB);
+      addSlidingTrack(group);
+    } else {
+      const upper = new THREE.Mesh(new THREE.BoxGeometry(1.66, 1.16, 0.08), woodMat);
+      upper.position.set(0, 1.86, 0);
+      group.add(upper);
+      for (const x of [-0.52, 0, 0.52]) {
+        const seam = new THREE.Mesh(new THREE.BoxGeometry(0.014, 1.1, 0.018), seamMat);
+        seam.position.set(x, 1.86, 0.05);
+        group.add(seam);
+      }
+      const split = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.06, 0.1), ironMat);
+      split.position.set(0, 1.24, 0.05);
+      group.add(split);
+      const top = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.08, 0.08), ironMat);
+      top.position.set(0, 2.48, 0.05);
+      group.add(top);
+      for (const y of [0.42, 0.92, 1.62, 2.12]) {
+        const hinge = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.03), ironMat);
+        hinge.position.set(-0.78, y, 0.07);
+        group.add(hinge);
+      }
+    }
 
     if (memorial) {
-      const frameColor = memorial.goldenGlow ? 0xd4b06a : 0x5a3b24;
+      const frameColor = memorial.goldenGlow ? 0xd4b06a : 0xc6a15a;
       const pictureFrame = new THREE.Mesh(
-        new THREE.BoxGeometry(0.86, 1.04, 0.05),
+        new THREE.BoxGeometry(0.78, 0.94, 0.04),
         new THREE.MeshStandardMaterial({
           color: frameColor,
-          roughness: 0.45,
-          metalness: memorial.goldenGlow ? 0.35 : 0.08,
+          roughness: 0.38,
+          metalness: 0.55,
           emissive: memorial.goldenGlow ? 0x8a6420 : 0x000000,
           emissiveIntensity: memorial.goldenGlow ? 0.25 : 0,
         })
       );
-      pictureFrame.position.set(0, 1.78, 0.07);
+      pictureFrame.position.set(0, 1.86, 0.09);
       group.add(pictureFrame);
 
       const photo = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.74, 0.92),
+        new THREE.PlaneGeometry(0.68, 0.84),
         new THREE.MeshBasicMaterial({ color: 0xe8d7bf, toneMapped: false })
       );
-      photo.position.set(0, 1.78, 0.1);
+      photo.position.set(0, 1.86, 0.12);
       group.add(photo);
       textureFor(memorial).then((texture) => {
         photo.material.map = texture;
         photo.material.needsUpdate = true;
       });
 
+      const plateY = style.kind === "xbrace" ? 0.92 : 0.7;
       const plate = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.98, 0.3),
+        new THREE.PlaneGeometry(0.92, 0.28),
         new THREE.MeshBasicMaterial({ map: nameplateTexture(memorial), toneMapped: false })
       );
-      plate.position.set(0, 0.78, 0.07);
+      plate.position.set(0, plateY, 0.12);
       group.add(plate);
+      const plateRim = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.34, 0.025), brassMat);
+      plateRim.position.set(0, plateY, 0.1);
+      group.add(plateRim);
 
-      addLantern(group, 0.64, 2.05, 0.14, memorial.goldenGlow || (memorial.tributes?.lantern || 0) > 0);
+      addLantern(group, 0.62, 2.15, 0.16, memorial.goldenGlow || (memorial.tributes?.lantern || 0) > 0);
       addOfferings(group, memorial);
       addShopAccents(group, memorial);
 
       const hit = new THREE.Mesh(
-        new THREE.BoxGeometry(1.7, 2.5, 0.5),
+        new THREE.BoxGeometry(1.8, 2.7, 0.5),
         new THREE.MeshBasicMaterial({ visible: false })
       );
-      hit.position.set(0, 1.25, 0.1);
+      hit.position.set(0, 1.35, 0.1);
       hit.userData = { memorialId: memorial.id };
       group.add(hit);
       clickables.push(hit);
     } else {
       const hit = new THREE.Mesh(
-        new THREE.BoxGeometry(1.7, 2.5, 0.45),
+        new THREE.BoxGeometry(1.8, 2.7, 0.45),
         new THREE.MeshBasicMaterial({ visible: false })
       );
-      hit.position.set(0, 1.25, 0.1);
-      hit.userData = { empty: { location: "barn", slotIndex: arguments[1] } };
+      hit.position.set(0, 1.35, 0.1);
+      hit.userData = { empty: { location: "barn", slotIndex } };
       group.add(hit);
       clickables.push(hit);
     }
     return group;
   }
 
-  function makeEmptyBarn(slotIndex) {
-    const pose = slotPose("barn", slotIndex);
-    const style = DOOR_STYLES["classic-oak"];
-    const group = new THREE.Group();
+  function makeBarnMemorial(memorial) {
+    const pose = slotPose("barn", memorial.slotIndex);
+    const group = buildStallFront(memorial.doorStyle, memorial, memorial.slotIndex);
     group.position.set(pose.x, 0, pose.z);
     group.rotation.y = pose.yaw;
-    const doorMat = new THREE.MeshStandardMaterial({ color: style.wood, roughness: 0.86 });
-    const lower = new THREE.Mesh(new THREE.BoxGeometry(1.52, 1.12, 0.08), doorMat);
-    lower.position.set(0, 0.62, 0);
-    const upper = new THREE.Mesh(new THREE.BoxGeometry(1.52, 1.12, 0.08), doorMat);
-    upper.position.set(0, 1.82, 0);
-    const split = new THREE.Mesh(
-      new THREE.BoxGeometry(1.56, 0.06, 0.1),
-      new THREE.MeshStandardMaterial({ color: style.trim, roughness: 0.7 })
-    );
-    split.position.set(0, 1.2, 0.02);
-    group.add(lower, upper, split);
-    const hit = new THREE.Mesh(
-      new THREE.BoxGeometry(1.7, 2.5, 0.45),
-      new THREE.MeshBasicMaterial({ visible: false })
-    );
-    hit.position.set(0, 1.25, 0.1);
-    hit.userData = { empty: { location: "barn", slotIndex } };
-    group.add(hit);
-    clickables.push(hit);
+    return group;
+  }
+
+  function makeEmptyBarn(slotIndex) {
+    const pose = slotPose("barn", slotIndex);
+    const emptyStyles = ["classic-oak", "white-trim", "weathered-barnwood", "dark-walnut"];
+    const group = buildStallFront(emptyStyles[slotIndex % 4], null, slotIndex);
+    group.position.set(pose.x, 0, pose.z);
+    group.rotation.y = pose.yaw;
     return group;
   }
 
@@ -880,8 +1243,8 @@ export function createWorld(canvas, hooks = {}) {
     const narrow = window.innerWidth < 721;
     const spots = {
       barn: narrow
-        ? { x: 0.2, z: 3.55, yaw: Math.PI + 0.78, pitch: -0.02 }
-        : { x: 0, z: 4.8, yaw: Math.PI, pitch: -0.04 },
+        ? { x: 0.12, z: 3.55, yaw: Math.PI + 0.78, pitch: 0.05 }
+        : { x: 0, z: 3.9, yaw: Math.PI, pitch: 0.06 },
       gate: { x: 0, z: 29.4, yaw: Math.PI, pitch: -0.03 },
       pasture: narrow
         ? { x: -0.4, z: 35.4, yaw: Math.PI + 0.72, pitch: -0.02 }
