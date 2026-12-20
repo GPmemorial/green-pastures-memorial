@@ -1,0 +1,63 @@
+import "./styles.css";
+import { createWorld } from "./scene/world.js";
+import { createUI } from "./ui.js";
+
+const canvas = document.getElementById("scene");
+
+let ui;
+const world = createWorld(canvas, {
+  onSelectMemorial: (id) => ui.openMemorial(id, { walk: true }),
+  onSelectEmpty: (slot) => ui.openAdd({ location: slot.location }),
+  onPlace: (place) => ui?.setPlace(place),
+});
+
+ui = createUI({ world });
+
+function parseHash() {
+  const horse = location.hash.match(/^#\/horse\/([^/]+)/);
+  if (horse) return { type: "horse", id: decodeURIComponent(horse[1]) };
+  const manage = location.hash.match(/^#\/manage\/([^/]+)\/([^/]+)/);
+  if (manage) {
+    return {
+      type: "manage",
+      id: decodeURIComponent(manage[1]),
+      token: decodeURIComponent(manage[2]),
+    };
+  }
+  const unsub = location.hash.match(/^#\/unsubscribe\/([^/]+)\/([^/]+)/);
+  if (unsub) {
+    return {
+      type: "unsubscribe",
+      id: decodeURIComponent(unsub[1]),
+      token: decodeURIComponent(unsub[2]),
+    };
+  }
+  if (location.hash === "#/privacy") return { type: "privacy" };
+  if (location.hash === "#/terms") return { type: "terms" };
+  return { type: "home" };
+}
+
+async function applyRoute() {
+  const route = parseHash();
+  if (route.type === "horse") await ui.openMemorial(route.id, { walk: true });
+  if (route.type === "manage") await ui.openManage(route.id, route.token);
+  if (route.type === "unsubscribe") await ui.unsubscribe(route.id, route.token);
+  if (route.type === "privacy" || route.type === "terms") ui.openLegal(route.type);
+}
+
+async function boot() {
+  try {
+    await ui.refreshList();
+    ui.hideLoader();
+    await applyRoute();
+  } catch (err) {
+    ui.hideLoader();
+    ui.toast(err.message || "The barn could not be opened just now.");
+  }
+}
+
+window.addEventListener("hashchange", () => {
+  applyRoute().catch((err) => ui.toast(err.message));
+});
+
+boot();

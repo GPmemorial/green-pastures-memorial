@@ -1,3 +1,49 @@
-# New repo
+# Green Pastures Memorial
 
-This repo was created by a Cursor cloud agent.
+A warm, quiet 3D horse memorial. Walk a sunlit barn aisle, step through the paddock gate, and visit horses remembered on stall doors and pasture plaques.
+
+Inspired by the gentle walk-through feeling of [Light a Paw](https://lightapaw.com), with an equestrian barn and golden-hour pasture.
+
+## What visitors can do
+
+- Walk the barn and pasture on desktop or phone
+- Open a memorial to read the tribute, light a lantern, leave carrots, apples, or wildflowers, and sign the guestbook
+- Add a horse with no account: one main portrait is free, barn stall or paddock plaque, stall door style, and a free Golden Glow preview
+- Optionally unlock extra photos with a preview photo pack: +1 Extra Photo for $1.99, or a Memory Album Pack — up to 6 photos for $4.99, then browse them in the memorial gallery
+- Optionally leave a private email to receive a direct link back to that horse
+- Browse or search every horse, share a direct link, and report a memorial or guestbook note
+- Open the Tack & Tribute Shop from a memorial to preview paid gifts such as saddles, ribbons, treats, halters, and a bale of hay
+
+Creating a memorial, lighting a lantern, leaving a simple carrot, apple, or wildflowers, and signing the guestbook are free. One main portrait is free with every memorial. Extra photo packs and shop items are optional paid add-ons. Checkout is a preview until Stripe is connected, and live email sending will hook up to Resend or Postmark on launch.
+
+Memorials, extra photos, tributes, guestbook notes, and shop gifts are stored in SQLite and survive reloads. Emails and private edit keys are never returned by the public memorial API.
+
+## Run locally
+
+```bash
+npm install
+npm run build
+npm start
+```
+
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000).
+
+For development with hot reload:
+
+```bash
+npm run dev
+```
+
+The Vite app runs on port 5173 and proxies `/api` and `/uploads` to the server on port 3000.
+
+## Controls
+
+- Desktop: WASD or arrow keys to walk, drag to look, click a stall or plaque
+- Phone: tap the ground to walk, use the on-screen arrows, drag to look
+- Quick jump: Barn Aisle, Paddock Gate, Pasture
+
+## Data
+
+- SQLite database: `data/greenpastures.db`
+- Uploaded photos: `uploads/`
+- Sample memorials are seeded the first time the server starts

@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1"
+    />
+    <meta
+      name="description"
+      content="Green Pastures Memorial is a quiet 3D barn and pasture where horses are remembered. Walk the aisle, light a lantern, and leave a kind word."
+    />
+    <meta name="theme-color" content="#3d2a1c" />
+    <title>Green Pastures Memorial</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Nunito+Sans:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene" aria-label="Memorial barn and pasture"></canvas>
+
+      <div id="loader" class="loader">
+        <div class="loader-mark" aria-hidden="true"></div>
+        <p>Opening the barn…</p>
+      </div>
+
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <div>
+            <strong>Green Pastures Memorial</strong>
+            <span>A quiet place to visit</span>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button type="button" class="ghost-btn" id="btn-horses">All Horses</button>
+          <button type="button" class="solid-btn" id="btn-add">Add My Horse</button>
+        </div>
+      </header>
+
+      <p class="hint" id="hint">Drag to look · Tap a stall or plaque to visit</p>
+
+      <nav class="jump-bar" aria-label="Quick places">
+        <button type="button" data-jump="barn">Barn Aisle</button>
+        <button type="button" data-jump="gate">Paddock Gate</button>
+        <button type="button" data-jump="pasture">Pasture</button>
+      </nav>
+
+      <div class="mobile-nav" id="mobile-nav" hidden>
+        <button type="button" data-nudge="forward" aria-label="Walk forward">↑</button>
+        <div class="mobile-nav-row">
+          <button type="button" data-nudge="left" aria-label="Step left">←</button>
+          <button type="button" data-nudge="back" aria-label="Walk back">↓</button>
+          <button type="button" data-nudge="right" aria-label="Step right">→</button>
+        </div>
+      </div>
+
+      <aside class="drawer" id="directory" hidden>
+        <div class="drawer-head">
+          <h2>All Horses</h2>
+          <button type="button" class="icon-btn" data-close="directory" aria-label="Close">×</button>
+        </div>
+        <label class="search-label">
+          <span class="sr-only">Search memorials</span>
+          <input id="horse-search" type="search" placeholder="Search by name or barn" />
+        </label>
+        <div id="horse-list" class="horse-list"></div>
+      </aside>
+
+      <aside class="panel" id="memorial-panel" hidden>
+        <div class="panel-head">
+          <button type="button" class="icon-btn" data-close="memorial" aria-label="Close">×</button>
+        </div>
+        <div id="memorial-body"></div>
+      </aside>
+
+      <div class="modal" id="add-modal" hidden>
+        <div class="modal-card" role="dialog" aria-labelledby="add-title">
+          <div class="drawer-head">
+            <h2 id="add-title">Add My Horse</h2>
+            <button type="button" class="icon-btn" data-close="add" aria-label="Close">×</button>
+          </div>
+          <p class="lede">
+            Creating a memorial is free, including a photo and tribute words. No account needed.
+          </p>
+          <form id="add-form">
+            <label>Horse name <input name="horseName" maxlength="60" required /></label>
+            <label>Barn name <span class="optional">optional</span>
+              <input name="barnName" maxlength="80" />
+            </label>
+            <div class="year-row">
+              <label>Born <input name="birthYear" maxlength="12" placeholder="2008" /></label>
+              <label>Passed <input name="passingYear" maxlength="12" placeholder="2024" /></label>
+            </div>
+            <label>Tribute words
+              <textarea name="tribute" maxlength="1200" rows="4" placeholder="A memory, a habit, a kindness…"></textarea>
+            </label>
+            <label class="file-label">Photo <span class="optional">optional</span>
+              <input name="photo" type="file" accept="image/*" />
+            </label>
+            <div class="photo-preview" id="photo-preview" hidden></div>
+            <p class="note-copy">The main portrait photo is free.</p>
+
+            <fieldset>
+              <legend>Extra photos <span class="optional">optional paid add-on</span></legend>
+              <p class="preview-banner">Preview checkout — no payment is taken until Stripe is connected.</p>
+              <label class="choice"><input type="radio" name="photoPack" value="" checked /> No extra photos</label>
+              <label class="choice"><input type="radio" name="photoPack" value="extra-one" /> +1 Extra Photo · $1.99</label>
+              <label class="choice"><input type="radio" name="photoPack" value="album-six" /> Memory Album Pack — up to 6 photos · $4.99</label>
+              <p class="note-copy">Choosing a pack completes preview checkout when this memorial is created. The main portrait stays free.</p>
+              <label class="file-label" id="extra-photo-label" hidden>Extra photos
+                <input name="extraPhotos" type="file" accept="image/*" multiple />
+              </label>
+            </fieldset>
+
+            <fieldset>
+              <legend>Where should they rest?</legend>
+              <label class="choice">
+                <input type="radio" name="location" value="barn" checked />
+                Barn stall door
+              </label>
+              <label class="choice">
+                <input type="radio" name="location" value="paddock" />
+                Paddock gate / fence post
+              </label>
+            </fieldset>
+
+            <fieldset id="door-style-field">
+              <legend>Stall door style</legend>
+              <label class="choice"><input type="radio" name="doorStyle" value="classic-oak" checked /> Classic Oak Dutch Door</label>
+              <label class="choice"><input type="radio" name="doorStyle" value="dark-walnut" /> Dark Walnut</label>
+              <label class="choice"><input type="radio" name="doorStyle" value="weathered-barnwood" /> Weathered Barnwood</label>
+              <label class="choice"><input type="radio" name="doorStyle" value="white-trim" /> White-Trimmed Barn Door</label>
+            </fieldset>
+
+            <label class="glow-toggle">
+              <input type="checkbox" name="goldenGlow" />
+              <span>
+                <strong>Golden Glow frame</strong>
+                Free preview of a future one-time keepsake. No payment today.
+              </span>
+            </label>
+
+            <label>Email <span class="optional">optional</span>
+              <input name="email" type="email" maxlength="120" autocomplete="email" />
+            </label>
+            <p class="note-copy">
+              Optional — we'll send your horse's direct memorial link and occasional Green Pastures updates. Never sold, one-tap unsubscribe anytime.
+              <button type="button" class="linkish" data-open="privacy">Privacy Policy</button>
+              ·
+              <button type="button" class="linkish" data-open="terms">Terms of Use</button>
+            </p>
+            <label class="choice">
+              <input type="checkbox" name="emailUpdates" />
+              Send occasional Green Pastures updates
+            </label>
+
+            <p class="form-error" id="add-error" hidden></p>
+            <button type="submit" class="solid-btn wide" id="add-submit">Place this memorial</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="modal" id="share-modal" hidden>
+        <div class="modal-card" role="dialog" aria-labelledby="share-title">
+          <div class="drawer-head">
+            <h2 id="share-title">Their place is ready</h2>
+            <button type="button" class="icon-btn" data-close="share" aria-label="Close">×</button>
+          </div>
+          <p id="share-copy">Share this link so family and friends can visit, light a lantern, and leave a note.</p>
+          <label>Direct memorial link
+            <input id="share-url" readonly />
+          </label>
+          <label>Private edit link
+            <input id="manage-url" readonly />
+          </label>
+          <p class="note-copy">Keep the edit link private. It lets you change or remove this memorial later.</p>
+          <div class="share-actions">
+            <button type="button" class="solid-btn" id="copy-share">Copy memorial link</button>
+            <button type="button" class="ghost-btn" id="copy-manage">Copy edit link</button>
+            <button type="button" class="ghost-btn" id="visit-share">Visit them now</button>
+          </div>
+          <section class="email-preview" id="email-preview" hidden>
+            <h3>Preview email sent</h3>
+            <p class="note-copy">Live email sending will hook up to Resend or Postmark on launch. This card shows what that email looks like.</p>
+            <p><strong>To:</strong> <span id="email-preview-to"></span></p>
+            <p><strong>Subject:</strong> <span id="email-preview-subject"></span></p>
+            <pre id="email-preview-body"></pre>
+          </section>
+        </div>
+      </div>
+
+      <div class="modal" id="shop-modal" hidden>
+        <div class="modal-card" role="dialog" aria-labelledby="shop-title">
+          <div class="drawer-head">
+            <h2 id="shop-title">Tack & Tribute Shop</h2>
+            <button type="button" class="icon-btn" data-close="shop" aria-label="Close">×</button>
+          </div>
+          <p class="lede">Paid keepsakes for this horse. Lighting a lantern, leaving a simple carrot, apple, or wildflowers, and signing the guestbook stay free.</p>
+          <p class="preview-banner">Preview checkout — no payment is taken until Stripe is connected.</p>
+          <div class="shop-tabs" id="shop-tabs"></div>
+          <div class="shop-grid" id="shop-grid"></div>
+          <form id="shop-checkout" hidden>
+            <h3 id="checkout-item"></h3>
+            <p id="checkout-price" class="meta"></p>
+            <label>Your name
+              <input name="gifterName" maxlength="40" placeholder="A friend" />
+            </label>
+            <p class="form-error" id="shop-error" hidden></p>
+            <button type="submit" class="solid-btn wide">Place this gift</button>
+            <button type="button" class="ghost-btn wide" id="shop-back">Back to the shop</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="modal" id="photos-modal" hidden>
+        <div class="modal-card" role="dialog" aria-labelledby="photos-title">
+          <div class="drawer-head">
+            <h2 id="photos-title">Add More Photos</h2>
+            <button type="button" class="icon-btn" data-close="photos" aria-label="Close">×</button>
+          </div>
+          <p class="lede">The main portrait is free. Extra photos are a small one-time preview purchase.</p>
+          <p class="preview-banner">Preview checkout — no payment is taken until Stripe is connected.</p>
+          <div id="photo-pack-choices" class="shop-grid"></div>
+          <form id="photo-checkout" hidden>
+            <h3 id="photo-checkout-item"></h3>
+            <p id="photo-checkout-price" class="meta"></p>
+            <p class="note-copy">This preview checkout unlocks the photo slots. You can add the photos right after.</p>
+            <button type="submit" class="solid-btn wide">Unlock these photos</button>
+            <button type="button" class="ghost-btn wide" id="photo-back">Back to photo packs</button>
+          </form>
+          <form id="extra-photo-form" hidden>
+            <p class="note-copy" id="extra-photo-status"></p>
+            <label>Choose photos
+              <input name="photos" type="file" accept="image/*" multiple />
+            </label>
+            <button type="submit" class="solid-btn wide">Add these photos</button>
+            <button type="button" class="ghost-btn wide" id="photo-more-packs" hidden>Unlock more photos</button>
+          </form>
+          <p class="form-error" id="photos-error" hidden></p>
+        </div>
+      </div>
+
+      <div class="modal" id="manage-modal" hidden>
+        <div class="modal-card" role="dialog" aria-labelledby="manage-title">
+          <div class="drawer-head">
+            <h2 id="manage-title">Edit memorial</h2>
+            <button type="button" class="icon-btn" data-close="manage" aria-label="Close">×</button>
+          </div>
+          <p class="lede" id="manage-lede">This private page is only for the person who created the memorial.</p>
+          <form id="manage-form">
+            <input type="hidden" name="token" />
+            <input type="hidden" name="memorialId" />
+            <label>Horse name <input name="horseName" maxlength="60" required /></label>
+            <label>Barn name <input name="barnName" maxlength="80" /></label>
+            <div class="year-row">
+              <label>Born <input name="birthYear" maxlength="12" /></label>
+              <label>Passed <input name="passingYear" maxlength="12" /></label>
+            </div>
+            <label>Tribute words
+              <textarea name="tribute" maxlength="1200" rows="4"></textarea>
+            </label>
+            <label>Replace photo <span class="optional">optional</span>
+              <input name="photo" type="file" accept="image/*" />
+            </label>
+            <fieldset id="manage-door-field">
+              <legend>Stall door style</legend>
+              <label class="choice"><input type="radio" name="doorStyle" value="classic-oak" /> Classic Oak Dutch Door</label>
+              <label class="choice"><input type="radio" name="doorStyle" value="dark-walnut" /> Dark Walnut</label>
+              <label class="choice"><input type="radio" name="doorStyle" value="weathered-barnwood" /> Weathered Barnwood</label>
+              <label class="choice"><input type="radio" name="doorStyle" value="white-trim" /> White-Trimmed Barn Door</label>
+            </fieldset>
+            <label class="glow-toggle">
+              <input type="checkbox" name="goldenGlow" />
+              <span><strong>Golden Glow frame</strong> Free preview of a future keepsake.</span>
+            </label>
+            <label>Email <span class="optional">optional, kept private</span>
+              <input name="email" type="email" maxlength="120" />
+            </label>
+            <label class="choice">
+              <input type="checkbox" name="emailUpdates" />
+              Send occasional Green Pastures updates
+            </label>
+            <p class="form-error" id="manage-error" hidden></p>
+            <button type="submit" class="solid-btn wide">Save changes</button>
+            <button type="button" class="ghost-btn wide" id="restore-memorial" hidden>Restore this memorial</button>
+            <button type="button" class="ghost-btn wide" id="remove-memorial">Remove this memorial</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="modal" id="privacy-modal" hidden>
+        <div class="modal-card legal" role="dialog" aria-labelledby="privacy-title">
+          <div class="drawer-head">
+            <h2 id="privacy-title">Privacy Policy</h2>
+            <button type="button" class="icon-btn" data-close="privacy" aria-label="Close">×</button>
+          </div>
+          <p>Green Pastures Memorial (greenpasturesmemorial.com) is a quiet place to remember a horse. This note explains, in plain language, what is public and what stays private.</p>
+          <h3>What is public</h3>
+          <p>Horse memorials you create are public so friends and family can visit: the horse name, barn name, dates, photo, extra memory photos, tribute words, and the display name on notes. Visitor tributes and guestbook messages are public too, including the display name someone chooses.</p>
+          <h3>Optional email</h3>
+          <p>If you add your email, it stays private. We use it only to send your direct link back to your horse's stall or fence post and, if you opt in, occasional Green Pastures updates. Every email has a one-tap unsubscribe. We never sell your data and we do not use advertising trackers. Your email is never shown on the memorial card or in the public memorial list.</p>
+          <h3>Purchases and keepsakes</h3>
+          <p>Creating a memorial with one main portrait, lighting a lantern, leaving a simple carrot, apple, or wildflowers, and signing the guestbook are free. Extra photo packs and tack and tribute shop items are optional paid add-ons. When payments are connected, they will be handled by Stripe. We never see or store card numbers. Shipping details for any future physical keepsakes go only to Stripe and the fulfillment partner, and only to deliver the order.</p>
+          <h3>On your device</h3>
+          <p>We store a private edit key in your browser's local storage so you can edit or remove a memorial you created from the same device, without needing an account.</p>
+          <h3>Removing a memorial and safety</h3>
+          <p>Owners can remove a memorial anytime, or email hello@greenpasturesmemorial.com and ask us to remove it. A removed memorial is hidden immediately. We keep it hidden for 30 days so it can be restored if it was removed by mistake, then delete it permanently. If you want it deleted sooner, email us and we will. There is zero tolerance for unkind or abusive content. Every memorial and guestbook note has a Report button.</p>
+          <p>Questions: hello@greenpasturesmemorial.com</p>
+          <p class="note-copy">Last updated: December 2026</p>
+        </div>
+      </div>
+
+      <div class="modal" id="terms-modal" hidden>
+        <div class="modal-card legal" role="dialog" aria-labelledby="terms-title">
+          <div class="drawer-head">
+            <h2 id="terms-title">Terms of Use</h2>
+            <button type="button" class="icon-btn" data-close="terms" aria-label="Close">×</button>
+          </div>
+          <p>By using Green Pastures Memorial (greenpasturesmemorial.com), you agree to these terms. If you do not agree, please do not use the site.</p>
+          <h3>What you share</h3>
+          <p>Memorials, photos, horse names, barn names, dates, tribute words, display names, tributes, gifts, and guestbook notes are public. Anyone visiting the barn or pasture can see them. Please share only what you have the right to share.</p>
+          <h3>One place, one horse</h3>
+          <p>Each stall door or fence post is for one horse who has passed. Please do not use a place for anything unkind, unlawful, or unrelated to remembering a horse.</p>
+          <h3>Free visits and optional gifts</h3>
+          <p>Creating a memorial with one main portrait, lighting a lantern, leaving a simple treat or flowers, and signing the guestbook are free. Extra photo packs and shop items are optional paid add-ons. Until Stripe is connected, checkout is a preview and no payment is taken.</p>
+          <h3>Kindness</h3>
+          <p>There is zero tolerance for unkind or abusive content. Every memorial and note has a Report button. We may hide content that breaks these terms.</p>
+          <h3>Removing a memorial</h3>
+          <p>The person who created a memorial can edit or remove it with the private edit link, or from the same device. You can also email hello@greenpasturesmemorial.com.</p>
+          <p>Questions: hello@greenpasturesmemorial.com</p>
+          <p class="note-copy">Last updated: December 2026</p>
+        </div>
+      </div>
+
+      <div class="modal" id="report-modal" hidden>
+        <div class="modal-card narrow" role="dialog" aria-labelledby="report-title">
+          <div class="drawer-head">
+            <h2 id="report-title">Report</h2>
+            <button type="button" class="icon-btn" data-close="report" aria-label="Close">×</button>
+          </div>
+          <form id="report-form">
+            <input type="hidden" name="targetType" />
+            <input type="hidden" name="targetId" />
+            <label>Reason
+              <select name="reason" required>
+                <option value="">Choose a reason</option>
+                <option>Inappropriate content</option>
+                <option>Spam or advertising</option>
+                <option>Wrong horse or photo</option>
+                <option>Something else</option>
+              </select>
+            </label>
+            <label>Details <span class="optional">optional</span>
+              <textarea name="details" maxlength="400" rows="3"></textarea>
+            </label>
+            <p class="form-error" id="report-error" hidden></p>
+            <p class="form-ok" id="report-ok" hidden>Thank you. This has been noted for review.</p>
+            <button type="submit" class="solid-btn wide">Send report</button>
+          </form>
+        </div>
+      </div>
+
+      <footer class="site-footer">
+        <button type="button" class="linkish" data-open="privacy">Privacy Policy</button>
+        <button type="button" class="linkish" data-open="terms">Terms of Use</button>
+      </footer>
+
+      <div class="toast" id="toast" hidden></div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

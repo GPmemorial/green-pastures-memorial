@@ -1,0 +1,862 @@
+import {
+  createMemorial,
+  fetchManagedMemorial,
+  fetchMemorial,
+  fetchMemorials,
+  fetchShop,
+  leaveTribute,
+  purchaseGift,
+  purchasePhotoPack,
+  uploadExtraPhoto,
+  removeMemorial,
+  restoreMemorial,
+  sendReport,
+  signGuestbook,
+  unsubscribeMemorial,
+  updateMemorial,
+} from "./api.js";
+import { doorStyleLabel } from "./scene/world.js";
+import { loadImage, portraitDataUrl } from "./portraits.js";
+import { formatPrice, photoPack, shopItem } from "../shared/shop.js";
+
+const $ = (id) => document.getElementById(id);
+const EDIT_KEY = "greenpastures.editKeys";
+
+function yearsOf(memorial) {
+  const years = [memorial.birthYear, memorial.passingYear].filter(Boolean).join(" – ");
+  return years || "Remembered with love";
+}
+
+function placeOf(memorial) {
+  if (memorial.location === "paddock") return "Paddock gate / fence post";
+  return `Barn stall · ${doorStyleLabel(memorial.doorStyle)}`;
+}
+
+async function thumbFor(memorial) {
+  if (memorial.photoUrl) return memorial.photoUrl;
+  return portraitDataUrl({ name: memorial.horseName, seed: memorial.portraitSeed });
+}
+
+async function resizePhoto(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const image = await loadImage(url);
+    const max = 1200;
+    const scale = Math.min(1, max / Math.max(image.width, image.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(image.width * scale);
+    canvas.height = Math.round(image.height * scale);
+    canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.86));
+    return new File([blob], "portrait.jpg", { type: "image/jpeg" });
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function readEditKeys() {
+  try {
+    return JSON.parse(localStorage.getItem(EDIT_KEY) || "{}");
+  } catch {
+    return {};
+  }
+}
+
+function saveEditKey(id, token) {
+  const keys = readEditKeys();
+  keys[id] = token;
+  localStorage.setItem(EDIT_KEY, JSON.stringify(keys));
+}
+
+function editKeyFor(id) {
+  return readEditKeys()[id] || "";
+}
+
+export function createUI({ world }) {
+  const state = {
+    memorials: [],
+    current: null,
+    place: "barn",
+    shop: null,
+    shopCategory: "western",
+    checkoutItem: null,
+    checkoutPack: null,
+    photoPackBrowse: false,
+  };
+
+  const toastEl = $("toast");
+  let toastTimer = 0;
+
+  function toast(message) {
+    toastEl.hidden = false;
+    toastEl.textContent = message;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastEl.hidden = true;
+    }, 2400);
+  }
+
+  function setPlace(place) {
+    state.place = place;
+    document.querySelectorAll("[data-jump]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.jump === place);
+    });
+  }
+
+  function closeModal(id) {
+    $(id).hidden = true;
+  }
+
+  async function refreshList() {
+    state.memorials = await fetchMemorials();
+    world.setMemorials(state.memorials);
+    renderDirectory($("horse-search").value);
+    return state.memorials;
+  }
+
+  async function renderDirectory(query = "") {
+    const q = query.trim().toLowerCase();
+    const list = $("horse-list");
+    const rows = state.memorials.filter((memorial) => {
+      if (!q) return true;
+      return `${memorial.horseName} ${memorial.barnName}`.toLowerCase().includes(q);
+    });
+    list.innerHTML = "";
+    if (!rows.length) {
+      list.innerHTML = `<p class="lede">No horses match that search.</p>`;
+      return;
+    }
+    for (const memorial of rows) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "horse-row";
+      const img = document.createElement("img");
+      img.alt = "";
+      img.src = await thumbFor(memorial);
+      const text = document.createElement("div");
+      text.innerHTML = `<strong></strong><span></span>`;
+      text.querySelector("strong").textContent = memorial.horseName;
+      text.querySelector("span").textContent = `${yearsOf(memorial)} · ${
+        memorial.location === "barn" ? "Barn" : "Pasture"
+      }`;
+      btn.append(img, text);
+      btn.addEventListener("click", () => openMemorial(memorial.id, { walk: true }));
+      list.append(btn);
+    }
+  }
+
+  async function openMemorial(id, { walk = true } = {}) {
+    const memorial = await fetchMemorial(id);
+    state.current = memorial;
+    $("directory").hidden = true;
+    $("add-modal").hidden = true;
+    $("memorial-panel").hidden = false;
+    if (walk) world.focusMemorial(id);
+    history.replaceState(null, "", `#/horse/${id}`);
+    await renderMemorial(memorial);
+  }
+
+  async function renderMemorial(memorial) {
+    const body = $("memorial-body");
+    const photo = await thumbFor(memorial);
+    const notes = (memorial.guestbook || [])
+      .map(
+        (note) => `
+        <article class="note" data-note="${note.id}">
+          <header>
+            <strong></strong>
+            <button type="button" class="linkish" data-report-note="${note.id}">Report</button>
+          </header>
+          <p></p>
+        </article>`
+      )
+      .join("");
+    const gifts = (memorial.gifts || [])
+      .map((gift) => {
+        const item = shopItem(gift.itemId);
+        return `<li><strong></strong><span></span></li>`;
+      })
+      .join("");
+
+    body.innerHTML = `
+      <img class="panel-photo ${memorial.goldenGlow ? "glow" : ""}" id="panel-photo" alt="" src="${photo}" />
+      <div class="photo-strip" id="photo-strip"></div>
+      <p class="note-copy" id="photo-slot-note"></p>
+      <button type="button" class="ghost-btn wide" id="add-more-photos">Add More Photos</button>
+      <h2></h2>
+      <p class="meta"></p>
+      <p class="tribute-copy"></p>
+      <p class="place-line"></p>
+      <div class="counts"></div>
+      <p class="note-copy">Lighting a lantern, leaving a simple carrot, apple, or wildflowers, and signing the guestbook are free.</p>
+      <div class="tribute-actions">
+        <button type="button" data-tribute="lantern">Light a lantern</button>
+        <button type="button" data-tribute="carrot">Leave a carrot</button>
+        <button type="button" data-tribute="apple">Leave an apple</button>
+        <button type="button" data-tribute="wildflower">Leave wildflowers</button>
+      </div>
+      <button type="button" class="solid-btn wide" id="open-shop">Tack & Tribute Shop</button>
+      <section class="gift-list">
+        <h3>Gifts left here</h3>
+        <ul id="gift-items">${gifts || ""}</ul>
+      </section>
+      <div class="share-actions">
+        <button type="button" class="ghost-btn" id="share-current">Share this place</button>
+        <button type="button" class="ghost-btn" id="report-current">Report</button>
+      </div>
+      <button type="button" class="ghost-btn wide" id="edit-current" hidden>Edit this memorial</button>
+      <section class="guestbook">
+        <h3>Guestbook</h3>
+        <form id="guestbook-form">
+          <label>Your name <input name="displayName" maxlength="40" placeholder="A friend" /></label>
+          <label>A few words <textarea name="message" maxlength="500" rows="3" required></textarea></label>
+          <button type="submit" class="solid-btn wide">Sign the guestbook</button>
+        </form>
+        <div id="guestbook-notes">${notes || `<p class="lede">Be the first to leave a kind word.</p>`}</div>
+      </section>
+    `;
+
+    body.querySelector("h2").textContent = memorial.horseName;
+    body.querySelector(".meta").textContent = [memorial.barnName, yearsOf(memorial)]
+      .filter(Boolean)
+      .join(" · ");
+    body.querySelector(".tribute-copy").textContent =
+      memorial.tribute || "A quiet place to remember them.";
+    body.querySelector(".place-line").textContent = placeOf(memorial);
+    const t = memorial.tributes || {};
+    body.querySelector(".counts").textContent = `${t.lantern || 0} lanterns · ${t.carrot || 0} carrots · ${
+      t.apple || 0
+    } apples · ${t.wildflower || 0} wildflowers`;
+
+    const giftItems = body.querySelector("#gift-items");
+    if (!(memorial.gifts || []).length) {
+      giftItems.innerHTML = `<li class="lede">No shop gifts yet.</li>`;
+    } else {
+      [...giftItems.children].forEach((row, index) => {
+        const gift = memorial.gifts[index];
+        const item = shopItem(gift.itemId);
+        row.querySelector("strong").textContent = item ? item.name : "A gift";
+        row.querySelector("span").textContent = `Gifted by ${gift.gifterName}`;
+      });
+    }
+
+    (memorial.guestbook || []).forEach((note) => {
+      const article = body.querySelector(`[data-note="${note.id}"]`);
+      if (!article) return;
+      article.querySelector("strong").textContent = note.displayName;
+      article.querySelector("p").textContent = note.message;
+    });
+
+    if (editKeyFor(memorial.id)) {
+      const editBtn = body.querySelector("#edit-current");
+      editBtn.hidden = false;
+      editBtn.addEventListener("click", () => openManage(memorial.id, editKeyFor(memorial.id)));
+    }
+
+    const strip = body.querySelector("#photo-strip");
+    const gallery = [{ url: photo, label: "Main portrait" }, ...(memorial.extraPhotos || []).map((item, index) => ({
+      url: item.url,
+      label: `Memory photo ${index + 1}`,
+    }))];
+    gallery.forEach((item, index) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "photo-thumb" + (index === 0 ? " active" : "");
+      btn.setAttribute("aria-label", item.label);
+      const img = document.createElement("img");
+      img.src = item.url;
+      img.alt = "";
+      btn.append(img);
+      btn.addEventListener("click", () => {
+        body.querySelector("#panel-photo").src = item.url;
+        strip.querySelectorAll(".photo-thumb").forEach((thumb) => thumb.classList.remove("active"));
+        btn.classList.add("active");
+      });
+      strip.append(btn);
+    });
+    if (gallery.length < 2) strip.hidden = true;
+    const extraCount = (memorial.extraPhotos || []).length;
+    const extraLimit = memorial.extraPhotoLimit || 0;
+    body.querySelector("#photo-slot-note").textContent = extraCount
+      ? `${extraCount} extra memory photo${extraCount === 1 ? "" : "s"} · main portrait is free`
+      : extraLimit
+        ? `${extraLimit} extra photo slot${extraLimit === 1 ? "" : "s"} ready`
+        : "The main portrait is free. Extra photos are an optional add-on.";
+
+    body.querySelector("#add-more-photos").addEventListener("click", () => openPhotoModal(memorial));
+    body.querySelector("#open-shop").addEventListener("click", () => openShop(memorial));
+
+    body.querySelectorAll("[data-tribute]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          const updated = await leaveTribute(memorial.id, btn.dataset.tribute);
+          state.current = updated;
+          await refreshList();
+          await renderMemorial(updated);
+          toast("Your tribute was left with care.");
+        } catch (err) {
+          toast(err.message);
+        }
+      });
+    });
+
+    body.querySelector("#share-current").addEventListener("click", async () => {
+      const url = `${location.origin}/#/horse/${memorial.id}`;
+      try {
+        await navigator.clipboard.writeText(url);
+        toast("Link copied.");
+      } catch {
+        prompt("Copy this link", url);
+      }
+    });
+
+    body.querySelector("#report-current").addEventListener("click", () => {
+      openReport("memorial", memorial.id);
+    });
+
+    body.querySelectorAll("[data-report-note]").forEach((btn) => {
+      btn.addEventListener("click", () => openReport("guestbook", btn.dataset.reportNote));
+    });
+
+    body.querySelector("#guestbook-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      try {
+        const updated = await signGuestbook(
+          memorial.id,
+          form.displayName.value,
+          form.message.value
+        );
+        state.current = updated;
+        await refreshList();
+        await renderMemorial(updated);
+        toast("Thank you for signing the guestbook.");
+      } catch (err) {
+        toast(err.message);
+      }
+    });
+  }
+
+  function openReport(targetType, targetId) {
+    const form = $("report-form");
+    form.reset();
+    form.targetType.value = targetType;
+    form.targetId.value = targetId;
+    $("report-error").hidden = true;
+    $("report-ok").hidden = true;
+    $("report-modal").hidden = false;
+  }
+
+  function openAdd(prefill = {}) {
+    $("add-modal").hidden = false;
+    $("add-error").hidden = true;
+    if (prefill.location) {
+      const radio = document.querySelector(`input[name="location"][value="${prefill.location}"]`);
+      if (radio) radio.checked = true;
+    }
+    syncDoorField();
+  }
+
+  function syncPhotoPackField() {
+    const pack = document.querySelector('#add-form input[name="photoPack"]:checked')?.value;
+    $("extra-photo-label").hidden = !pack;
+    const input = $("add-form").extraPhotos;
+    input.multiple = pack === "album-six";
+  }
+
+  async function openPhotoModal(memorial) {
+    state.current = memorial;
+    state.checkoutPack = null;
+    state.photoPackBrowse = false;
+    $("photos-error").hidden = true;
+    $("photos-modal").hidden = false;
+    renderPhotoModal(memorial);
+  }
+
+  function renderPhotoModal(memorial) {
+    const remaining = Math.max(0, (memorial.extraPhotoLimit || 0) - (memorial.extraPhotos || []).length);
+    const choices = $("photo-pack-choices");
+    const form = $("extra-photo-form");
+    const checkout = $("photo-checkout");
+    const morePacks = $("photo-more-packs");
+    choices.innerHTML = "";
+    checkout.hidden = true;
+    morePacks.hidden = true;
+    $("photos-error").hidden = true;
+
+    if (remaining > 0 && !state.photoPackBrowse) {
+      choices.hidden = true;
+      form.hidden = false;
+      $("extra-photo-status").textContent = `${remaining} extra photo ${remaining === 1 ? "slot" : "slots"} ready.`;
+      morePacks.hidden = (memorial.extraPhotoLimit || 0) >= 6;
+      return;
+    }
+
+    form.hidden = true;
+    choices.hidden = false;
+    if ((memorial.extraPhotoLimit || 0) >= 6) {
+      choices.innerHTML = `<p class="lede">This memory album is full.</p>`;
+      return;
+    }
+    ["extra-one", "album-six"].forEach((packId) => {
+      if (packId === "album-six" && (memorial.extraPhotoLimit || 0) >= 6) return;
+      const pack = photoPack(packId);
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "shop-card";
+      card.innerHTML = `<strong></strong><span></span><em></em>`;
+      card.querySelector("strong").textContent = pack.name;
+      card.querySelector("span").textContent = pack.blurb;
+      card.querySelector("em").textContent = formatPrice(pack.priceCents);
+      card.addEventListener("click", () => {
+        state.checkoutPack = pack;
+        choices.hidden = true;
+        form.hidden = true;
+        checkout.hidden = false;
+        $("photo-checkout-item").textContent = pack.name;
+        $("photo-checkout-price").textContent = `${formatPrice(pack.priceCents)} · one-time preview photo pack`;
+        $("photos-error").hidden = true;
+      });
+      choices.append(card);
+    });
+    if (state.photoPackBrowse && remaining > 0) {
+      const back = document.createElement("button");
+      back.type = "button";
+      back.className = "ghost-btn wide";
+      back.textContent = "Back to adding photos";
+      back.addEventListener("click", () => {
+        state.photoPackBrowse = false;
+        renderPhotoModal(memorial);
+      });
+      choices.append(back);
+    }
+  }
+
+  function syncDoorField() {
+    const location = document.querySelector('#add-form input[name="location"]:checked')?.value;
+    $("door-style-field").hidden = location !== "barn";
+  }
+
+  function showCreated(result) {
+    const memorial = result.memorial;
+    const visitUrl = result.visitUrl || `${location.origin}/#/horse/${memorial.id}`;
+    const manageUrl = result.manageUrl || `${location.origin}/#/manage/${memorial.id}/${result.manageToken}`;
+    $("share-url").value = visitUrl;
+    $("manage-url").value = manageUrl;
+    $("share-copy").textContent = `${memorial.horseName} now has a place here. Share the memorial link so family and friends can visit.`;
+    const preview = $("email-preview");
+    if (result.emailPreview) {
+      preview.hidden = false;
+      $("email-preview-to").textContent = result.emailPreview.to;
+      $("email-preview-subject").textContent = result.emailPreview.subject;
+      $("email-preview-body").textContent = result.emailPreview.body;
+    } else {
+      preview.hidden = true;
+    }
+    $("share-modal").hidden = false;
+    $("visit-share").onclick = () => {
+      $("share-modal").hidden = true;
+      openMemorial(memorial.id, { walk: true });
+    };
+  }
+
+  async function openShop(memorial) {
+    state.current = memorial;
+    if (!state.shop) state.shop = await fetchShop();
+    state.checkoutItem = null;
+    $("shop-checkout").hidden = true;
+    $("shop-grid").hidden = false;
+    $("shop-tabs").hidden = false;
+    $("shop-modal").hidden = false;
+    renderShop();
+  }
+
+  function renderShop() {
+    const tabs = $("shop-tabs");
+    tabs.innerHTML = "";
+    state.shop.categories.forEach((category) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = category.label;
+      btn.className = category.id === state.shopCategory ? "active" : "";
+      btn.addEventListener("click", () => {
+        state.shopCategory = category.id;
+        renderShop();
+      });
+      tabs.append(btn);
+    });
+    const grid = $("shop-grid");
+    grid.innerHTML = "";
+    state.shop.items
+      .filter((item) => item.category === state.shopCategory)
+      .forEach((item) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "shop-card";
+        card.innerHTML = `<strong></strong><span></span><em></em>`;
+        card.querySelector("strong").textContent = item.name;
+        card.querySelector("span").textContent = item.blurb;
+        card.querySelector("em").textContent = formatPrice(item.priceCents);
+        card.addEventListener("click", () => {
+          state.checkoutItem = item;
+          $("shop-grid").hidden = true;
+          $("shop-tabs").hidden = true;
+          $("shop-checkout").hidden = false;
+          $("checkout-item").textContent = item.name;
+          $("checkout-price").textContent = `${formatPrice(item.priceCents)} · one-time preview gift`;
+          $("shop-error").hidden = true;
+        });
+        grid.append(card);
+      });
+  }
+
+  async function openManage(id, token) {
+    const data = await fetchManagedMemorial(id, token);
+    saveEditKey(id, token);
+    const form = $("manage-form");
+    form.memorialId.value = id;
+    form.token.value = token;
+    form.horseName.value = data.memorial.horseName;
+    form.barnName.value = data.memorial.barnName || "";
+    form.birthYear.value = data.memorial.birthYear || "";
+    form.passingYear.value = data.memorial.passingYear || "";
+    form.tribute.value = data.memorial.tribute || "";
+    form.email.value = data.email || "";
+    form.emailUpdates.checked = Boolean(data.emailUpdates);
+    form.goldenGlow.checked = Boolean(data.memorial.goldenGlow);
+    const door = form.querySelector(`input[name="doorStyle"][value="${data.memorial.doorStyle}"]`);
+    if (door) door.checked = true;
+    $("manage-door-field").hidden = data.memorial.location !== "barn";
+    $("restore-memorial").hidden = !data.removed;
+    $("remove-memorial").hidden = Boolean(data.removed);
+    $("manage-lede").textContent = data.removed
+      ? "This memorial is hidden. You can restore it from this private link."
+      : "This private page is only for the person who created the memorial.";
+    $("manage-error").hidden = true;
+    $("manage-modal").hidden = false;
+  }
+
+  function openLegal(which) {
+    $(`${which}-modal`).hidden = false;
+    history.replaceState(null, "", `#/${which}`);
+  }
+
+  $("btn-horses").addEventListener("click", async () => {
+    $("memorial-panel").hidden = true;
+    $("directory").hidden = false;
+    await renderDirectory($("horse-search").value);
+  });
+  $("btn-add").addEventListener("click", () => openAdd());
+  $("horse-search").addEventListener("input", (event) => renderDirectory(event.target.value));
+
+  document.querySelectorAll("[data-close]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const which = btn.dataset.close;
+      if (which === "directory") $("directory").hidden = true;
+      if (which === "memorial") {
+        $("memorial-panel").hidden = true;
+        history.replaceState(null, "", location.pathname);
+      }
+      if (which === "add") $("add-modal").hidden = true;
+      if (which === "report") $("report-modal").hidden = true;
+      if (which === "share") $("share-modal").hidden = true;
+      if (which === "shop") $("shop-modal").hidden = true;
+      if (which === "photos") $("photos-modal").hidden = true;
+      if (which === "manage") $("manage-modal").hidden = true;
+      if (which === "privacy") $("privacy-modal").hidden = true;
+      if (which === "terms") $("terms-modal").hidden = true;
+    });
+  });
+
+  document.querySelectorAll("[data-open]").forEach((btn) => {
+    btn.addEventListener("click", () => openLegal(btn.dataset.open));
+  });
+
+  document.querySelectorAll("[data-jump]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      world.jumpTo(btn.dataset.jump);
+      setPlace(btn.dataset.jump);
+    });
+  });
+
+  document.querySelectorAll("[data-nudge]").forEach((btn) => {
+    btn.addEventListener("click", () => world.nudge(btn.dataset.nudge));
+  });
+
+  document.querySelectorAll('#add-form input[name="location"]').forEach((input) => {
+    input.addEventListener("change", syncDoorField);
+  });
+  document.querySelectorAll('#add-form input[name="photoPack"]').forEach((input) => {
+    input.addEventListener("change", syncPhotoPackField);
+  });
+
+  $("extra-photo-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!state.current) return;
+    const files = [...(event.currentTarget.photos.files || [])];
+    $("photos-error").hidden = true;
+    if (!files.length) {
+      $("photos-error").hidden = false;
+      $("photos-error").textContent = "Please choose at least one photo.";
+      return;
+    }
+    try {
+      let updated = state.current;
+      const remaining = Math.max(0, updated.extraPhotoLimit - updated.extraPhotos.length);
+      for (const file of files.slice(0, remaining)) {
+        updated = await uploadExtraPhoto(updated.id, await resizePhoto(file));
+      }
+      state.current = updated;
+      state.photoPackBrowse = false;
+      $("photos-modal").hidden = true;
+      await refreshList();
+      await renderMemorial(updated);
+      toast("The extra photos are on their memorial.");
+    } catch (err) {
+      $("photos-error").hidden = false;
+      $("photos-error").textContent = err.message;
+    }
+  });
+
+  $("add-form").photo.addEventListener("change", async (event) => {
+    const file = event.target.files?.[0];
+    const preview = $("photo-preview");
+    if (!file) {
+      preview.hidden = true;
+      preview.innerHTML = "";
+      return;
+    }
+    preview.hidden = false;
+    preview.innerHTML = `<img alt="Selected portrait" src="${URL.createObjectURL(file)}" />`;
+  });
+
+  $("add-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const error = $("add-error");
+    error.hidden = true;
+    $("add-submit").disabled = true;
+    try {
+      const data = new FormData();
+      data.set("horseName", form.horseName.value);
+      data.set("barnName", form.barnName.value);
+      data.set("birthYear", form.birthYear.value);
+      data.set("passingYear", form.passingYear.value);
+      data.set("tribute", form.tribute.value);
+      data.set("location", form.location.value);
+      data.set("doorStyle", form.doorStyle.value);
+      data.set("goldenGlow", form.goldenGlow.checked ? "1" : "0");
+      data.set("email", form.email.value);
+      data.set("emailUpdates", form.emailUpdates.checked ? "1" : "0");
+      const file = form.photo.files?.[0];
+      if (file) data.set("photo", await resizePhoto(file));
+      const result = await createMemorial(data);
+      saveEditKey(result.memorial.id, result.manageToken);
+      const packId = form.photoPack.value;
+      const extraFiles = [...(form.extraPhotos.files || [])];
+      let extraError = "";
+      if (packId) {
+        try {
+          await purchasePhotoPack(result.memorial.id, packId);
+          const limit = packId === "album-six" ? 6 : 1;
+          for (const extra of extraFiles.slice(0, limit)) {
+            await uploadExtraPhoto(result.memorial.id, await resizePhoto(extra));
+          }
+        } catch (err) {
+          extraError = err.message;
+        }
+      }
+      form.reset();
+      syncPhotoPackField();
+      $("photo-preview").hidden = true;
+      $("add-modal").hidden = true;
+      await refreshList();
+      showCreated(result);
+      world.focusMemorial(result.memorial.id);
+      if (extraError) toast(extraError);
+    } catch (err) {
+      error.hidden = false;
+      error.textContent = err.message;
+    } finally {
+      $("add-submit").disabled = false;
+    }
+  });
+
+  $("copy-share").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText($("share-url").value);
+      toast("Memorial link copied.");
+    } catch {
+      $("share-url").select();
+    }
+  });
+
+  $("copy-manage").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText($("manage-url").value);
+      toast("Private edit link copied.");
+    } catch {
+      $("manage-url").select();
+    }
+  });
+
+  $("shop-back").addEventListener("click", () => {
+    $("shop-checkout").hidden = true;
+    $("shop-grid").hidden = false;
+    $("shop-tabs").hidden = false;
+  });
+
+  $("photo-back").addEventListener("click", () => {
+    state.checkoutPack = null;
+    if (state.current) renderPhotoModal(state.current);
+  });
+
+  $("photo-more-packs").addEventListener("click", () => {
+    state.photoPackBrowse = true;
+    if (state.current) renderPhotoModal(state.current);
+  });
+
+  $("photo-checkout").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!state.current || !state.checkoutPack) return;
+    $("photos-error").hidden = true;
+    try {
+      const updated = await purchasePhotoPack(state.current.id, state.checkoutPack.id);
+      state.current = updated;
+      state.checkoutPack = null;
+      state.photoPackBrowse = false;
+      await refreshList();
+      renderPhotoModal(updated);
+      toast("Photo pack added in preview checkout.");
+    } catch (err) {
+      $("photos-error").hidden = false;
+      $("photos-error").textContent = err.message;
+    }
+  });
+
+  $("shop-checkout").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!state.current || !state.checkoutItem) return;
+    $("shop-error").hidden = true;
+    try {
+      const updated = await purchaseGift(
+        state.current.id,
+        state.checkoutItem.id,
+        event.currentTarget.gifterName.value
+      );
+      state.current = updated;
+      $("shop-modal").hidden = true;
+      await refreshList();
+      await renderMemorial(updated);
+      toast("Your gift is now beside their place.");
+    } catch (err) {
+      $("shop-error").hidden = false;
+      $("shop-error").textContent = err.message;
+    }
+  });
+
+  $("manage-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    $("manage-error").hidden = true;
+    try {
+      const data = new FormData();
+      data.set("token", form.token.value);
+      data.set("horseName", form.horseName.value);
+      data.set("barnName", form.barnName.value);
+      data.set("birthYear", form.birthYear.value);
+      data.set("passingYear", form.passingYear.value);
+      data.set("tribute", form.tribute.value);
+      data.set("doorStyle", form.doorStyle.value || "classic-oak");
+      data.set("goldenGlow", form.goldenGlow.checked ? "1" : "0");
+      data.set("email", form.email.value);
+      data.set("emailUpdates", form.emailUpdates.checked ? "1" : "0");
+      const file = form.photo.files?.[0];
+      if (file) data.set("photo", await resizePhoto(file));
+      const result = await updateMemorial(form.memorialId.value, data);
+      $("manage-modal").hidden = true;
+      await refreshList();
+      await openMemorial(result.memorial.id, { walk: true });
+      toast("Their memorial was updated.");
+    } catch (err) {
+      $("manage-error").hidden = false;
+      $("manage-error").textContent = err.message;
+    }
+  });
+
+  $("remove-memorial").addEventListener("click", async () => {
+    const form = $("manage-form");
+    try {
+      await removeMemorial(form.memorialId.value, form.token.value);
+      $("manage-modal").hidden = true;
+      $("memorial-panel").hidden = true;
+      await refreshList();
+      world.jumpTo("barn");
+      toast("This memorial is hidden. You can restore it from the private edit link for 30 days.");
+    } catch (err) {
+      $("manage-error").hidden = false;
+      $("manage-error").textContent = err.message;
+    }
+  });
+
+  $("restore-memorial").addEventListener("click", async () => {
+    const form = $("manage-form");
+    try {
+      const result = await restoreMemorial(form.memorialId.value, form.token.value);
+      $("manage-modal").hidden = true;
+      await refreshList();
+      await openMemorial(result.memorial.id, { walk: true });
+      toast("Their place is visible again.");
+    } catch (err) {
+      $("manage-error").hidden = false;
+      $("manage-error").textContent = err.message;
+    }
+  });
+
+  $("report-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    $("report-error").hidden = true;
+    try {
+      await sendReport({
+        targetType: form.targetType.value,
+        targetId: form.targetId.value,
+        reason: form.reason.value,
+        details: form.details.value,
+      });
+      $("report-ok").hidden = false;
+    } catch (err) {
+      $("report-error").hidden = false;
+      $("report-error").textContent = err.message;
+    }
+  });
+
+  const coarse = window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 721;
+  $("mobile-nav").hidden = !coarse;
+  $("hint").textContent = coarse
+    ? "Tap the ground to walk · Tap a stall or plaque to visit"
+    : "WASD or arrows to walk · Drag to look · Click a memorial";
+
+  setTimeout(() => $("hint").classList.add("fade"), 7000);
+
+  return {
+    state,
+    refreshList,
+    openMemorial,
+    openAdd,
+    openManage,
+    openLegal,
+    setPlace,
+    toast,
+    async unsubscribe(id, token) {
+      await unsubscribeMemorial(id, token);
+      toast("You are unsubscribed from Green Pastures updates.");
+    },
+    hideLoader() {
+      $("loader").classList.add("done");
+      setTimeout(() => {
+        $("loader").hidden = true;
+      }, 500);
+    },
+  };
+}

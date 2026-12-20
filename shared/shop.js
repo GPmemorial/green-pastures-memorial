@@ -1,0 +1,176 @@
+export const SHOP_CATEGORIES = [
+  { id: "western", label: "Western items" },
+  { id: "english", label: "English horse items" },
+  { id: "ribbons", label: "Ribbons" },
+  { id: "treats", label: "Treats" },
+  { id: "halters", label: "Halters" },
+];
+
+export const SHOP_ITEMS = [
+  {
+    id: "western-saddle",
+    category: "western",
+    name: "Western Saddle",
+    priceCents: 599,
+    blurb: "A tooled leather saddle, set beside their place as if ready for one more ride.",
+  },
+  {
+    id: "cowboy-hat",
+    category: "western",
+    name: "Cowboy Hat",
+    priceCents: 299,
+    blurb: "A well-worn hat, hung in their honor.",
+  },
+  {
+    id: "lariat-rope",
+    category: "western",
+    name: "Lariat Rope",
+    priceCents: 249,
+    blurb: "A coiled rope, quiet and ready.",
+  },
+  {
+    id: "silver-spur",
+    category: "western",
+    name: "Silver Spur Charm",
+    priceCents: 199,
+    blurb: "A small silver spur that catches the lantern light.",
+  },
+  {
+    id: "english-saddle",
+    category: "english",
+    name: "English Saddle",
+    priceCents: 549,
+    blurb: "A close-contact saddle for the horse who loved the ring.",
+  },
+  {
+    id: "hunt-cap",
+    category: "english",
+    name: "Riding Helmet / Hunt Cap",
+    priceCents: 299,
+    blurb: "A velvet hunt cap, placed with care.",
+  },
+  {
+    id: "leather-bridle",
+    category: "english",
+    name: "Leather Bridle",
+    priceCents: 349,
+    blurb: "A polished bridle with a quiet brass bit.",
+  },
+  {
+    id: "show-jump",
+    category: "english",
+    name: "Dressage / Show Jump",
+    priceCents: 399,
+    blurb: "A small jump standard and rail, for the horse who loved a course.",
+  },
+  {
+    id: "blue-ribbon",
+    category: "ribbons",
+    name: "First-Place Blue Ribbon",
+    priceCents: 199,
+    blurb: "A blue ribbon for a first-place heart.",
+  },
+  {
+    id: "grand-champion",
+    category: "ribbons",
+    name: "Grand Champion Tricolor Rosette",
+    priceCents: 399,
+    blurb: "A tricolor rosette for a champion remembered.",
+  },
+  {
+    id: "reserve-champion",
+    category: "ribbons",
+    name: "Reserve Champion Ribbon",
+    priceCents: 299,
+    blurb: "A reserve ribbon, still proudly given.",
+  },
+  {
+    id: "peppermint-tin",
+    category: "treats",
+    name: "Peppermint Tin",
+    priceCents: 199,
+    blurb: "A tin of peppermints, the barn-aisle favorite.",
+  },
+  {
+    id: "sugar-cubes",
+    category: "treats",
+    name: "Sugar Cubes",
+    priceCents: 199,
+    blurb: "A little dish of sugar cubes.",
+  },
+  {
+    id: "treat-basket",
+    category: "treats",
+    name: "Gourmet Carrot & Apple Basket",
+    priceCents: 349,
+    blurb: "A basket of carrots and apples, nicer than the everyday kind.",
+  },
+  {
+    id: "cookie-jar",
+    category: "treats",
+    name: "Barn Cookie Jar",
+    priceCents: 299,
+    blurb: "A jar of horse cookies with a wooden lid.",
+  },
+  {
+    id: "hay-bale",
+    category: "treats",
+    name: "Bale of Hay",
+    priceCents: 249,
+    blurb: "A small sweet hay bale, set by the stall door or fence post.",
+  },
+  {
+    id: "leather-halter",
+    category: "halters",
+    name: "Classic Leather Halter with Brass Plate",
+    priceCents: 449,
+    blurb: "A leather halter with a brass name plate.",
+  },
+  {
+    id: "rope-halter",
+    category: "halters",
+    name: "Braided Rope Halter",
+    priceCents: 299,
+    blurb: "A soft braided rope halter.",
+  },
+  {
+    id: "nylon-halter",
+    category: "halters",
+    name: "Barn Nylon Halter",
+    priceCents: 199,
+    blurb: "A simple barn halter in a warm stable color.",
+  },
+];
+
+export const PHOTO_PACKS = [
+  {
+    id: "extra-one",
+    name: "+1 Extra Photo",
+    priceCents: 199,
+    slots: 1,
+    mode: "add",
+    blurb: "Add one more photo beside the free main portrait.",
+  },
+  {
+    id: "album-six",
+    name: "Memory Album Pack — up to 6 photos",
+    priceCents: 499,
+    slots: 6,
+    mode: "set",
+    blurb: "Unlock up to 6 extra memory photos. The main portrait stays free.",
+  },
+];
+
+export const MAX_EXTRA_PHOTOS = 6;
+
+export function shopItem(itemId) {
+  return SHOP_ITEMS.find((item) => item.id === itemId) || null;
+}
+
+export function photoPack(packId) {
+  return PHOTO_PACKS.find((pack) => pack.id === packId) || null;
+}
+
+export function formatPrice(cents) {
+  return `$${(cents / 100).toFixed(2)}`;
+}
