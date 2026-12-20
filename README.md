@@ -38,6 +38,15 @@ npm run dev
 
 The Vite app runs on port 5173 and proxies `/api` and `/uploads` to the server on port 3000.
 
+## Render
+
+- Build command: `npm install && npm run build`
+- Start command: `npm start`
+- Health check path: `/healthz`
+- The server listens on `0.0.0.0` and uses `PORT` when Render sets it.
+- Set `DATABASE_URL` to a Render Postgres database so memorials and photos survive restarts. Without it, the app uses local SQLite, which does not persist on Render's ephemeral disk.
+- Set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` for live checkout. The webhook path is `/api/stripe/webhook`.
+
 ## Controls
 
 - Desktop: WASD or arrow keys to walk, drag to look, click a stall or plaque

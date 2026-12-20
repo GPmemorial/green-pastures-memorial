@@ -171,6 +171,10 @@ app.get("/api/health", (_req, res) => {
   res.json({ ok: true, storage: storageMode(), payments: paymentsMode() });
 });
 
+app.get("/healthz", (_req, res) => {
+  res.status(200).type("text/plain").send("ok");
+});
+
 app.get("/api/memorials", async (_req, res) => {
   res.json({ memorials: await listMemorials() });
 });
