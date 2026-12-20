@@ -1564,3 +1564,10 @@ legend { padding: 0 4px; font-weight: 700; }
 @media (max-width: 720px) {
   .brand .brand-mark { display: block; }
 }
+
+/* Arabian silhouette traced from Michelle's reference, facing right */
+.loader-horse { width: 112px; height: 97px; bottom: 36px; }
+.loader-horse-1 { width: 120px; height: 104px; }
+.loader-horse-2 { width: 100px; height: 87px; bottom: 40px; }
+.loader-horse-3 { width: 88px; height: 77px; bottom: 44px; }
+.loader-horse svg path { fill: currentColor; }
