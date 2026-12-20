@@ -25,6 +25,26 @@ import { shopArt } from "./shopArt.js";
 const $ = (id) => document.getElementById(id);
 const EDIT_KEY = "greenpastures.editKeys";
 const WELCOME_KEY = "greenpastures.henryWelcome";
+const SAVED_KEY = "gp_saved_memorials";
+
+const RAINBOW_SVG = `<svg class="rainbow-icon" viewBox="0 0 32 20" aria-hidden="true" focusable="false"><path d="M3 18a13 13 0 0 1 26 0" stroke="#c9806c"/><path d="M6.6 18a9.4 9.4 0 0 1 18.8 0" stroke="#c9a25a"/><path d="M10.2 18a5.8 5.8 0 0 1 11.6 0" stroke="#8ea383"/><path d="M13.8 18a2.2 2.2 0 0 1 4.4 0" stroke="#8aa6bd"/></svg>`;
+
+function readSavedIds() {
+  try {
+    const value = JSON.parse(localStorage.getItem(SAVED_KEY) || "[]");
+    return Array.isArray(value) ? value.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeSavedIds(ids) {
+  try {
+    localStorage.setItem(SAVED_KEY, JSON.stringify([...new Set(ids.map(String))]));
+  } catch {
+    /* storage unavailable */
+  }
+}
 
 function yearsOf(memorial) {
   const years = [memorial.birthYear, memorial.passingYear].filter(Boolean).join(" – ");
@@ -87,6 +107,7 @@ export function createUI({ world }) {
     checkoutItem: null,
     checkoutPack: null,
     photoPackBrowse: false,
+    directoryTab: "all",
   };
 
   const toastEl = $("toast");
@@ -138,13 +159,23 @@ export function createUI({ world }) {
   async function renderDirectory(query = "") {
     const q = query.trim().toLowerCase();
     const list = $("horse-list");
+    const savedIds = readSavedIds();
+    const savedOnly = state.directoryTab === "saved";
+    syncDirectoryTabs();
     const rows = state.memorials.filter((memorial) => {
+      if (savedOnly && !savedIds.includes(String(memorial.id))) return false;
       if (!q) return true;
       return `${memorial.horseName} ${memorial.barnName}`.toLowerCase().includes(q);
     });
     list.innerHTML = "";
     if (!rows.length) {
-      list.innerHTML = `<p class="lede">No horses match that search.</p>`;
+      if (savedOnly && !q) {
+        list.innerHTML = `<div class="saved-empty">${RAINBOW_SVG}<p>Tap the small rainbow on any horse&#8217;s memorial to save them here.</p></div>`;
+      } else if (savedOnly) {
+        list.innerHTML = `<p class="lede">No saved horses match that search.</p>`;
+      } else {
+        list.innerHTML = `<p class="lede">No horses match that search.</p>`;
+      }
       return;
     }
     for (const memorial of rows) {
@@ -162,8 +193,71 @@ export function createUI({ world }) {
       }`;
       btn.append(img, text);
       btn.addEventListener("click", () => openMemorial(memorial.id, { walk: true }));
-      list.append(btn);
+      if (savedOnly) {
+        const row = document.createElement("div");
+        row.className = "saved-row";
+        const unsave = document.createElement("button");
+        unsave.type = "button";
+        unsave.className = "saved-remove";
+        unsave.setAttribute("aria-label", `Remove ${memorial.horseName} from saved memorials`);
+        unsave.innerHTML = `${RAINBOW_SVG}<span>Unsave</span>`;
+        unsave.addEventListener("click", () => {
+          setSaved(memorial.id, false);
+          toast(`${memorial.horseName} removed from your saved memorials`);
+        });
+        row.append(btn, unsave);
+        list.append(row);
+      } else {
+        list.append(btn);
+      }
     }
+  }
+
+  function syncSavedCount() {
+    const count = readSavedIds().length;
+    for (const id of ["saved-count", "saved-tab-count"]) {
+      const el = $(id);
+      if (!el) continue;
+      el.textContent = String(count);
+      el.hidden = count === 0;
+    }
+    const top = $("btn-saved");
+    if (top) top.classList.toggle("has-saved", count > 0);
+  }
+
+  function syncDirectoryTabs() {
+    const saved = state.directoryTab === "saved";
+    const title = $("directory-title");
+    if (title) title.textContent = saved ? "Saved Memorials" : "All Horses";
+    document.querySelectorAll("[data-dir-tab]").forEach((tab) => {
+      const active = (tab.dataset.dirTab === "saved") === saved;
+      tab.classList.toggle("active", active);
+      tab.setAttribute("aria-selected", String(active));
+    });
+    syncSavedCount();
+  }
+
+  function syncMemorialSave() {
+    const btn = $("memorial-save");
+    if (!btn) return;
+    const memorial = state.current;
+    btn.hidden = !memorial;
+    if (!memorial) return;
+    const saved = readSavedIds().includes(String(memorial.id));
+    btn.classList.toggle("is-saved", saved);
+    btn.setAttribute("aria-pressed", String(saved));
+    btn.querySelector(".rainbow-save-label").textContent = saved ? "Saved" : "Save";
+    btn.setAttribute("aria-label", saved ? `Remove ${memorial.horseName} from saved memorials` : `Save ${memorial.horseName} to saved memorials`);
+  }
+
+  function setSaved(id, saved) {
+    const key = String(id);
+    const ids = readSavedIds().filter((item) => item !== key);
+    if (saved) ids.push(key);
+    writeSavedIds(ids);
+    syncSavedCount();
+    syncMemorialSave();
+    if (!$("directory").hidden) renderDirectory($("horse-search").value);
   }
 
   async function openMemorial(id, { walk = true } = {}) {
@@ -175,6 +269,7 @@ export function createUI({ world }) {
     if (walk) world.focusMemorial(id);
     history.replaceState(null, "", '#/horse/' + id);
     await renderMemorial(memorial);
+    syncMemorialSave();
     scheduleKeepsakePrompt(memorial);
   }
 
@@ -1206,11 +1301,43 @@ export function createUI({ world }) {
     history.replaceState(null, "", `#/${which}`);
   }
 
-  $("btn-horses").addEventListener("click", async () => {
+  async function openDirectory(tab) {
+    state.directoryTab = tab;
     $("memorial-panel").hidden = true;
+    endKeepsakeVisit();
     $("directory").hidden = false;
+    if (!state.memorials.length) {
+      try {
+        state.memorials = await fetchMemorials();
+      } catch {
+        /* keep whatever we have */
+      }
+    }
     await renderDirectory($("horse-search").value);
+  }
+
+  $("btn-horses").addEventListener("click", () => openDirectory("all"));
+  $("btn-saved").addEventListener("click", () => openDirectory("saved"));
+  document.querySelectorAll("[data-dir-tab]").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      state.directoryTab = tab.dataset.dirTab === "saved" ? "saved" : "all";
+      renderDirectory($("horse-search").value);
+    });
   });
+  $("memorial-save").addEventListener("click", () => {
+    const memorial = state.current;
+    if (!memorial) return;
+    const saved = readSavedIds().includes(String(memorial.id));
+    setSaved(memorial.id, !saved);
+    toast(saved ? `${memorial.horseName} removed from your saved memorials` : `${memorial.horseName} is saved here`);
+  });
+  window.addEventListener("storage", (event) => {
+    if (event.key !== SAVED_KEY) return;
+    syncSavedCount();
+    syncMemorialSave();
+    if (!$("directory").hidden) renderDirectory($("horse-search").value);
+  });
+  syncSavedCount();
   bindKeepsakePrompt();
   $("btn-add").addEventListener("click", () => openAdd());
   $("horse-search").addEventListener("input", (event) => renderDirectory(event.target.value));
@@ -1668,11 +1795,18 @@ export function createUI({ world }) {
       await unsubscribeMemorial(id, token);
       toast("You are unsubscribed from Green Pastures updates.");
     },
+    loaderDelay() {
+      return Math.max(0, 2200 - performance.now());
+    },
     hideLoader() {
-      $("loader").classList.add("done");
+      // Keep the galloping horses visible for at least ~2s so visitors see them.
+      const wait = Math.max(0, 2200 - performance.now());
       setTimeout(() => {
-        $("loader").hidden = true;
-      }, 500);
+        $("loader").classList.add("done");
+        setTimeout(() => {
+          $("loader").hidden = true;
+        }, 700);
+      }, wait);
     },
     maybeShowWelcome,
   };

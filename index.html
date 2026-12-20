@@ -24,9 +24,99 @@
     <div id="app">
       <canvas id="scene" aria-label="Memorial barn and pasture"></canvas>
 
-      <div id="loader" class="loader">
-        <div class="loader-mark" aria-hidden="true"></div>
-        <p>Opening the barn…</p>
+      <div id="loader" class="loader" role="status" aria-live="polite">
+        <div class="loader-inner">
+          <p class="loader-wordmark">Green Pastures Memorial</p>
+          <p class="loader-tagline">A quiet place to visit</p>
+          <div class="loader-scene" aria-hidden="true">
+            <div class="loader-sun"></div>
+            <div class="loader-hill loader-hill-back"></div>
+            <div class="loader-hill loader-hill-front"></div>
+            <div class="loader-horse loader-horse-1"><svg viewBox="0 0 184 124" focusable="false"><g fill="#4e311e" stroke="#4e311e" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse cx="80" cy="64" rx="42" ry="17"/>
+  <ellipse cx="118" cy="62" rx="17" ry="16"/>
+  <ellipse cx="44" cy="62" rx="20" ry="18"/>
+  <path d="M108 56 C116 44 124 32 134 24 L150 30 C144 40 136 52 130 66 Z" stroke="none"/>
+  <path d="M132 26 C140 20 150 18 160 21 L172 27 C175 29 174 33 170 34 L156 35 C150 36 146 38 142 40 L132 34 Z" stroke="none"/>
+  <path d="M136 22 L138 10 L145 21 Z M144 20 L150 9 L152 21 Z" stroke="none"/>
+  <path d="M134 24 C128 30 124 40 124 52" fill="none" stroke-width="6"/>
+  <path d="M30 50 C18 52 10 62 8 76 C7 84 10 90 14 92 C12 84 14 74 20 66 C24 60 28 56 34 54 Z" stroke="none"/>
+  <path d="M112 72 C120 82 124 92 122 104" fill="none" stroke-width="7"/>
+  <path d="M122 104 C130 108 136 110 140 106" fill="none" stroke-width="5"/>
+  <path d="M104 74 C106 86 104 96 100 108" fill="none" stroke-width="6"/>
+  <path d="M100 108 L106 112" fill="none" stroke-width="4.5"/>
+  <path d="M48 74 C40 84 30 90 20 92" fill="none" stroke-width="8"/>
+  <path d="M20 92 C16 100 14 108 16 116" fill="none" stroke-width="6"/>
+  <path d="M56 76 C58 86 64 94 74 100" fill="none" stroke-width="7"/>
+  <path d="M74 100 C82 102 88 100 92 96" fill="none" stroke-width="5"/>
+</g></svg></div>
+            <div class="loader-horse loader-horse-2"><svg viewBox="0 0 184 124" focusable="false"><g fill="#4e311e" stroke="#4e311e" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse cx="80" cy="64" rx="42" ry="17"/>
+  <ellipse cx="118" cy="62" rx="17" ry="16"/>
+  <ellipse cx="44" cy="62" rx="20" ry="18"/>
+  <path d="M108 56 C116 44 124 32 134 24 L150 30 C144 40 136 52 130 66 Z" stroke="none"/>
+  <path d="M132 26 C140 20 150 18 160 21 L172 27 C175 29 174 33 170 34 L156 35 C150 36 146 38 142 40 L132 34 Z" stroke="none"/>
+  <path d="M136 22 L138 10 L145 21 Z M144 20 L150 9 L152 21 Z" stroke="none"/>
+  <path d="M134 24 C128 30 124 40 124 52" fill="none" stroke-width="6"/>
+  <path d="M30 50 C18 52 10 62 8 76 C7 84 10 90 14 92 C12 84 14 74 20 66 C24 60 28 56 34 54 Z" stroke="none"/>
+  <path d="M112 72 C120 82 124 92 122 104" fill="none" stroke-width="7"/>
+  <path d="M122 104 C130 108 136 110 140 106" fill="none" stroke-width="5"/>
+  <path d="M104 74 C106 86 104 96 100 108" fill="none" stroke-width="6"/>
+  <path d="M100 108 L106 112" fill="none" stroke-width="4.5"/>
+  <path d="M48 74 C40 84 30 90 20 92" fill="none" stroke-width="8"/>
+  <path d="M20 92 C16 100 14 108 16 116" fill="none" stroke-width="6"/>
+  <path d="M56 76 C58 86 64 94 74 100" fill="none" stroke-width="7"/>
+  <path d="M74 100 C82 102 88 100 92 96" fill="none" stroke-width="5"/>
+</g></svg></div>
+            <div class="loader-horse loader-horse-3"><svg viewBox="0 0 184 124" focusable="false"><g fill="#4e311e" stroke="#4e311e" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse cx="80" cy="64" rx="42" ry="17"/>
+  <ellipse cx="118" cy="62" rx="17" ry="16"/>
+  <ellipse cx="44" cy="62" rx="20" ry="18"/>
+  <path d="M108 56 C116 44 124 32 134 24 L150 30 C144 40 136 52 130 66 Z" stroke="none"/>
+  <path d="M132 26 C140 20 150 18 160 21 L172 27 C175 29 174 33 170 34 L156 35 C150 36 146 38 142 40 L132 34 Z" stroke="none"/>
+  <path d="M136 22 L138 10 L145 21 Z M144 20 L150 9 L152 21 Z" stroke="none"/>
+  <path d="M134 24 C128 30 124 40 124 52" fill="none" stroke-width="6"/>
+  <path d="M30 50 C18 52 10 62 8 76 C7 84 10 90 14 92 C12 84 14 74 20 66 C24 60 28 56 34 54 Z" stroke="none"/>
+  <path d="M112 72 C120 82 124 92 122 104" fill="none" stroke-width="7"/>
+  <path d="M122 104 C130 108 136 110 140 106" fill="none" stroke-width="5"/>
+  <path d="M104 74 C106 86 104 96 100 108" fill="none" stroke-width="6"/>
+  <path d="M100 108 L106 112" fill="none" stroke-width="4.5"/>
+  <path d="M48 74 C40 84 30 90 20 92" fill="none" stroke-width="8"/>
+  <path d="M20 92 C16 100 14 108 16 116" fill="none" stroke-width="6"/>
+  <path d="M56 76 C58 86 64 94 74 100" fill="none" stroke-width="7"/>
+  <path d="M74 100 C82 102 88 100 92 96" fill="none" stroke-width="5"/>
+</g></svg></div>
+            <div class="loader-ground"></div>
+          </div>
+          <p class="loader-caption">Entering the barn&#8230;</p>
+          <div class="loader-bar" aria-hidden="true"><span></span></div>
+          <blockquote class="loader-quote" id="loader-quote">
+            <p id="loader-quote-text">&#8220;God forbid that I should go to any heaven in which there are no horses.&#8221;</p>
+            <cite id="loader-quote-cite">&#8212; R.B. Cunninghame Graham</cite>
+          </blockquote>
+        </div>
+        <script>
+          (function () {
+            var quotes = [
+              ["\u201CGod forbid that I should go to any heaven in which there are no horses.\u201D", "\u2014 R.B. Cunninghame Graham"],
+              ["\u201CThe horse is God\u2019s gift to mankind.\u201D", "\u2014 Arabian Proverb"],
+              ["\u201CWhen God created the horse, He said: I have made thee as no other. All the treasures of the earth shall lie between thy eyes.\u201D", "\u2014 Bedouin Legend"],
+              ["\u201CHe gives the horse its strength and clothes its neck with a flowing mane.\u201D", "\u2014 Job 39:19"]
+            ];
+            var i = Math.floor(Math.random() * quotes.length);
+            var box = document.getElementById("loader-quote");
+            var text = document.getElementById("loader-quote-text");
+            var cite = document.getElementById("loader-quote-cite");
+            function show(n) { text.textContent = quotes[n][0]; cite.textContent = quotes[n][1]; }
+            show(i);
+            var timer = setInterval(function () {
+              var loader = document.getElementById("loader");
+              if (!loader || loader.hidden) { clearInterval(timer); return; }
+              box.classList.add("fading");
+              setTimeout(function () { i = (i + 1) % quotes.length; show(i); box.classList.remove("fading"); }, 600);
+            }, 3500);
+          })();
+        </script>
       </div>
 
       <header class="topbar">
@@ -39,6 +129,7 @@
         </div>
         <div class="top-actions">
           <button type="button" class="ghost-btn" id="btn-horses">All Horses</button>
+          <button type="button" class="ghost-btn saved-top-btn" id="btn-saved" aria-label="Saved memorials"><svg class="rainbow-icon" viewBox="0 0 32 20" aria-hidden="true" focusable="false"><path d="M3 18a13 13 0 0 1 26 0" stroke="#c9806c"/><path d="M6.6 18a9.4 9.4 0 0 1 18.8 0" stroke="#c9a25a"/><path d="M10.2 18a5.8 5.8 0 0 1 11.6 0" stroke="#8ea383"/><path d="M13.8 18a2.2 2.2 0 0 1 4.4 0" stroke="#8aa6bd"/></svg><span>Saved</span><span class="saved-count" id="saved-count" hidden></span></button>
           <button type="button" class="solid-btn" id="btn-add">Add My Horse</button>
         </div>
       </header>
@@ -64,8 +155,12 @@
 
       <aside class="drawer" id="directory" hidden>
         <div class="drawer-head">
-          <h2>All Horses</h2>
+          <h2 id="directory-title">All Horses</h2>
           <button type="button" class="icon-btn" data-close="directory" aria-label="Close">×</button>
+        </div>
+        <div class="directory-tabs" role="tablist" aria-label="Horse lists">
+          <button type="button" class="directory-tab active" id="tab-all-horses" role="tab" data-dir-tab="all" aria-selected="true">All Horses</button>
+          <button type="button" class="directory-tab" id="tab-saved-horses" role="tab" data-dir-tab="saved" aria-selected="false"><svg class="rainbow-icon" viewBox="0 0 32 20" aria-hidden="true" focusable="false"><path d="M3 18a13 13 0 0 1 26 0" stroke="#c9806c"/><path d="M6.6 18a9.4 9.4 0 0 1 18.8 0" stroke="#c9a25a"/><path d="M10.2 18a5.8 5.8 0 0 1 11.6 0" stroke="#8ea383"/><path d="M13.8 18a2.2 2.2 0 0 1 4.4 0" stroke="#8aa6bd"/></svg><span>Saved</span><span class="saved-count" id="saved-tab-count" hidden></span></button>
         </div>
         <label class="search-label">
           <span class="sr-only">Search memorials</span>
@@ -76,6 +171,7 @@
 
       <aside class="panel" id="memorial-panel" hidden>
         <div class="panel-head">
+          <button type="button" class="rainbow-save" id="memorial-save" aria-pressed="false" hidden><svg class="rainbow-icon" viewBox="0 0 32 20" aria-hidden="true" focusable="false"><path d="M3 18a13 13 0 0 1 26 0" stroke="#c9806c"/><path d="M6.6 18a9.4 9.4 0 0 1 18.8 0" stroke="#c9a25a"/><path d="M10.2 18a5.8 5.8 0 0 1 11.6 0" stroke="#8ea383"/><path d="M13.8 18a2.2 2.2 0 0 1 4.4 0" stroke="#8aa6bd"/></svg><span class="rainbow-save-label">Save</span></button>
           <button type="button" class="icon-btn" data-close="memorial" aria-label="Close">×</button>
         </div>
         <div id="memorial-body"></div>
