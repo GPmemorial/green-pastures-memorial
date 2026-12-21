@@ -24,7 +24,7 @@ import {
   get,
   run,
 } from "./db.js";
-import { seedGiftsIfEmpty, seedIfEmpty } from "./seed.js";
+import { runCleanSlateOnce } from "./cleanSlate.js";
 import { initStore, storageMode } from "./sql.js";
 import { deleteAsset, readAsset, saveAsset } from "./assets.js";
 import {
@@ -954,8 +954,8 @@ app.use((err, _req, res, _next) => {
 async function start() {
   await initStore();
   await initSchema();
-  await seedIfEmpty();
-  await seedGiftsIfEmpty();
+  // Practice/demo horses and gifts are no longer seeded; the barn starts clean.
+  await runCleanSlateOnce();
   const expired = await purgeExpiredRemovals();
   for (const row of expired) {
     for (const photoPath of row.photoPaths || []) {

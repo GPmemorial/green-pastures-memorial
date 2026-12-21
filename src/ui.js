@@ -151,7 +151,8 @@ export function createUI({ world }) {
   }
 
   async function refreshList() {
-    state.memorials = await fetchMemorials();
+    const list = await fetchMemorials();
+    state.memorials = Array.isArray(list) ? list : [];
     world.setMemorials(state.memorials);
     renderDirectory($("horse-search").value);
     await syncPaymentCopy();
@@ -175,6 +176,8 @@ export function createUI({ world }) {
         list.innerHTML = `<div class="saved-empty">${RAINBOW_SVG}<p>Tap the small rainbow on any horse&#8217;s memorial to save them here.</p></div>`;
       } else if (savedOnly) {
         list.innerHTML = `<p class="lede">No saved horses match that search.</p>`;
+      } else if (!q && !state.memorials.length) {
+        list.innerHTML = `<p class="lede">The barn is quiet and ready. Be the first to add a horse with &#8220;Add My Horse&#8221;.</p>`;
       } else {
         list.innerHTML = `<p class="lede">No horses match that search.</p>`;
       }

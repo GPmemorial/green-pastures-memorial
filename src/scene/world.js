@@ -2090,7 +2090,8 @@ export function createWorld(canvas, hooks = {}) {
     return group;
   }
 
-  function rebuildMemorials(list) {
+  function rebuildMemorials(next) {
+    const list = Array.isArray(next) ? next : [];
     memorials = list;
     clickables.length = 0;
     lanterns.length = 0;
