@@ -47,6 +47,7 @@ import {
   publicGiftCard,
   sendGiftCardEmail,
 } from "./giftCards.js";
+import { logNoteEmailStatus, queueOwnerNoteEmail } from "./noteEmails.js";
 import {
   shopItem,
   photoPack,
@@ -469,10 +470,13 @@ app.post("/api/memorials/:id/gifts", async (req, res) => {
   }
   if (giftCardCode) credit = await applyGiftCardCredit(giftCardCode, item.priceCents);
   if (isNote) {
+    const noteId = id("note");
     await run(
       `INSERT INTO memorial_notes (id, horse_id, author_name, message, created_at) VALUES (?, ?, ?, ?, ?)`,
-      [id("note"), memorial.id, gifterName, noteMessage, nowIso()]
+      [noteId, memorial.id, gifterName, noteMessage, nowIso()]
     );
+    // Email the stall owner (async; never fails the note save). Covers gift-card credit and preview mode.
+    queueOwnerNoteEmail({ kind: "memorial_note", noteId, memorialId: memorial.id, source: giftCardCode ? "gift-card" : "preview" });
   } else {
   await run(
     `INSERT INTO gifts (id, memorial_id, item_id, gifter_name, price_cents, created_at)
@@ -908,10 +912,13 @@ app.post("/api/memorials/:id/guestbook", async (req, res) => {
     res.status(400).json({ error: "Please write a few words for the guestbook." });
     return;
   }
+  const guestbookNoteId = id("note");
   await run(
     `INSERT INTO guestbook (id, memorial_id, display_name, message, created_at) VALUES (?, ?, ?, ?, ?)`,
-    [id("note"), memorial.id, displayName, message, nowIso()]
+    [guestbookNoteId, memorial.id, displayName, message, nowIso()]
   );
+  // Email the stall owner (async; never fails the note save).
+  queueOwnerNoteEmail({ kind: "guestbook", noteId: guestbookNoteId, memorialId: memorial.id, source: "guestbook" });
   res.status(201).json({ memorial: await getMemorial(memorial.id) });
 });
 
@@ -977,6 +984,7 @@ async function start() {
   // Stall numbers: Henry = 1, Chase = 2, others by signup order (idempotent).
   await assignStallNumbers();
   await runHenryUpdateOnce();
+  await logNoteEmailStatus();
   const expired = await purgeExpiredRemovals();
   for (const row of expired) {
     for (const photoPath of row.photoPaths || []) {

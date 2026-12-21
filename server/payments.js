@@ -2,6 +2,7 @@ import Stripe from "stripe";
 import { get, run } from "./sql.js";
 import { addVideoSlot, applyFrameUpgrade, getMemorial, id, nowIso } from "./db.js";
 import { fulfillGiftCardWebhook } from "./giftCards.js";
+import { queueOwnerNoteEmail } from "./noteEmails.js";
 import { MAX_EXTRA_PHOTOS, frameItem, isValidFrameColor, memorialNoteItem, memoryVideoItem, photoPack, shopItem } from "../shared/shop.js";
 
 const stripeSecret = process.env.STRIPE_SECRET_KEY || "";
@@ -60,6 +61,9 @@ export async function fulfillPaidOrder(order) {
             [`note_${order.id}`, order.memorial_id, order.gifter_name || "A friend", order.note_message || "", nowIso()]
           );
         }
+        // Email the stall owner (async; the note_email_log claim means duplicate webhook
+        // deliveries or a retried fulfillment never email twice). Never fails fulfillment.
+        queueOwnerNoteEmail({ kind: "memorial_note", noteId: `note_${order.id}`, memorialId: order.memorial_id, source: "stripe" });
       } else {
       const existing = await get(`SELECT id FROM gifts WHERE id = ?`, [`gift_${order.id}`]);
       if (!existing) {
