@@ -1777,7 +1777,7 @@ export function createWorld(canvas, hooks = {}) {
       };
     };
     const gap = 0.07;
-    const maxRowWidth = 2.3;
+    const maxRowWidth = window.innerWidth < 721 ? 1.45 : 2.3;
     const pieces = [];
     const plushPieces = [];
     floor.forEach((gift) => {
