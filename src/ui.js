@@ -50,7 +50,7 @@ function writeSavedIds(ids) {
 
 function yearsOf(memorial) {
   const years = [memorial.birthYear, memorial.passingYear].filter(Boolean).join(" – ");
-  return years || "";
+  return years || "Remembered with love";
 }
 
 function stallLabel(memorial) {
