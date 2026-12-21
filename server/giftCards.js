@@ -2,8 +2,12 @@ import Stripe from "stripe";
 import { get, run } from "./sql.js";
 import { id, nowIso } from "./db.js";
 
-export const GIFT_CARD_PRICE_CENTS = 999;
+export const GIFT_CARD_PRICE_CENTS = 599;
 export const GIFT_CARD_NAME = "Gift a Place in the Barn";
+
+function giftMoney(cents) {
+  return "$" + (Number(cents || 0) / 100).toFixed(2);
+}
 
 const stripeSecret = process.env.STRIPE_SECRET_KEY || "";
 const stripe = stripeSecret ? new Stripe(stripeSecret) : null;
@@ -90,7 +94,7 @@ export async function sendGiftCardEmail(req, row) {
     "<p>Dear " + escapeHtml(row.recipient_name) + ",</p>" +
     "<p>" + escapeHtml(row.sender_name) + " has given you a gift card inviting you to create a memorial for your horse in the barn, paddock, or pasture.</p>" +
     note +
-    '<p style="text-align:center;margin:22px 0;"><span style="display:inline-block;padding:10px 18px;border-radius:999px;background:#f6ecd8;border:1px solid #c9a24e;font-weight:bold;">$9.99 Barn Keepsake Credit</span></p>' +
+    '<p style="text-align:center;margin:22px 0;"><span style="display:inline-block;padding:10px 18px;border-radius:999px;background:#f6ecd8;border:1px solid #c9a24e;font-weight:bold;">' + giftMoney(row.amount_cents) + " Barn Keepsake Credit</span></p>" +
     "<p>Your gift card code: <strong>" + escapeHtml(row.code) + "</strong></p>" +
     '<p style="text-align:center;margin:24px 0;"><a href="' + escapeHtml(link) + '" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#5a3b24;color:#f8efe0;text-decoration:none;font-weight:bold;">Open your gift card</a></p>' +
     '<p style="font-size:13px;color:#7a6248;">Or visit ' + escapeHtml(link) + "</p>" +
@@ -132,7 +136,7 @@ export async function createGiftCardCheckout(req, row) {
         price_data: {
           currency: "usd",
           unit_amount: GIFT_CARD_PRICE_CENTS,
-          product_data: { name: GIFT_CARD_NAME + " (e-gift card)", description: "$9.99 gift card for a place in Green Pastures Memorial" },
+          product_data: { name: GIFT_CARD_NAME + " (e-gift card)", description: "$5.99 gift card for a place in Green Pastures Memorial" },
         },
       },
     ],

@@ -530,7 +530,7 @@ export function memorialNoteArt() {
 }
 
 
-// $9.99 "Gift a Place in the Barn" e-gift card: ivory & antique gold card in an envelope, brass horseshoe wax seal, ribbon.
+// $5.99 "Gift a Place in the Barn" e-gift card: ivory & antique gold card in an envelope, brass horseshoe wax seal, ribbon.
 export function giftCardArt() {
   const k = "gc" + (uid += 1);
   return '<svg class="shop-art" viewBox="0 0 160 160" aria-hidden="true" focusable="false">' + defs(k) + shadow +
@@ -547,7 +547,7 @@ export function giftCardArt() {
   [[40, 32], [126, 32], [40, 112], [126, 112]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="1.8" fill="url(#' + k + 'brass)"/>').join("") +
   '<text x="83" y="52" text-anchor="middle" font-family="Georgia, serif" font-size="8.5" letter-spacing="1.6" fill="#8a6526">GIFT CARD</text>' +
   '<path d="M58 58 H108" stroke="url(#' + k + 'brass)" stroke-width=".8"/>' +
-  '<text x="83" y="76" text-anchor="middle" font-family="Georgia, serif" font-size="17" fill="#5a3b24">$9.99</text>' +
+  '<text x="83" y="76" text-anchor="middle" font-family="Georgia, serif" font-size="17" fill="#5a3b24">$5.99</text>' +
   '<text x="83" y="89" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="7.5" fill="#7a6248">A Place in the Barn</text>' +
   '</g>' +
   // ribbon across the envelope front

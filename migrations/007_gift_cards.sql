@@ -1,9 +1,9 @@
--- $9.99 "Gift a Place in the Barn" e-gift cards emailed to a friend.
+-- $5.99 "Gift a Place in the Barn" e-gift cards emailed to a friend.
 CREATE TABLE IF NOT EXISTS gift_cards (
   id TEXT PRIMARY KEY,
   code TEXT NOT NULL UNIQUE,
-  amount_cents INTEGER NOT NULL DEFAULT 999,
-  remaining_cents INTEGER NOT NULL DEFAULT 999,
+  amount_cents INTEGER NOT NULL DEFAULT 599,
+  remaining_cents INTEGER NOT NULL DEFAULT 599,
   recipient_name TEXT NOT NULL DEFAULT '',
   recipient_email TEXT NOT NULL DEFAULT '',
   sender_name TEXT NOT NULL DEFAULT '',

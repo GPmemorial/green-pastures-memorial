@@ -953,7 +953,7 @@ export function createUI({ world }) {
 
 
 
-  // ---- $9.99 "Gift a Place in the Barn" e-gift cards -------------------------
+  // ---- $5.99 "Gift a Place in the Barn" e-gift cards -------------------------
   const GIFT_CREDIT_KEY = "gp_gift_card_credit";
 
   function readGiftCredit() {
@@ -1008,7 +1008,7 @@ export function createUI({ world }) {
     card.type = "button";
     card.className = "shop-card boutique-card gift-card-shop-card";
     card.innerHTML = '<span class="boutique-art">' + shopArt(GIFT_CARD.id) + '</span><span class="boutique-copy"><strong></strong><span></span><em></em></span>';
-    card.querySelector("strong").textContent = "$9.99 \u2014 " + GIFT_CARD.name;
+    card.querySelector("strong").textContent = formatPrice(GIFT_CARD.priceCents) + " \u2014 " + GIFT_CARD.name;
     card.querySelector(".boutique-copy > span").textContent = GIFT_CARD.blurb;
     card.querySelector("em").textContent = formatPrice(GIFT_CARD.priceCents) + " \u00b7 e-gift card";
     card.addEventListener("click", () => openGiftCardForm());
@@ -1026,9 +1026,11 @@ export function createUI({ world }) {
     form.hidden = false;
     $("gift-card-form-art").innerHTML = shopArt(GIFT_CARD.id);
     $("gift-card-error").hidden = true;
+    const formPrice = $("gift-card-form-price");
+    if (formPrice) formPrice.textContent = formatPrice(GIFT_CARD.priceCents) + " \u00b7 e-gift card emailed to your friend";
     form.querySelector("button[type=submit]").textContent = state.shop?.preview === false
-      ? "Pay with Stripe \u00b7 $9.99"
-      : "Send Gift Card \u00b7 $9.99";
+      ? "Pay with Stripe \u00b7 " + formatPrice(GIFT_CARD.priceCents)
+      : "Send Gift Card \u00b7 " + formatPrice(GIFT_CARD.priceCents);
     $("shop-modal").querySelector(".modal-card").scrollTop = 0;
   }
 

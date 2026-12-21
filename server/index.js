@@ -482,7 +482,7 @@ app.post("/api/memorials/:id/gifts", async (req, res) => {
 
 
 
-// ---- $9.99 "Gift a Place in the Barn" e-gift cards ------------------------
+// ---- $5.99 "Gift a Place in the Barn" e-gift cards ------------------------
 app.post("/api/gift-cards/checkout", async (req, res) => {
   const recipientName = clean(req.body?.recipientName, 60);
   const recipientEmail = clean(req.body?.recipientEmail, 120).toLowerCase();

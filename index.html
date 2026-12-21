@@ -345,7 +345,7 @@
           <form id="gift-card-form" class="gift-card-form" hidden novalidate>
             <div class="checkout-art" id="gift-card-form-art" aria-hidden="true"></div>
             <h3>Gift a Place in the Barn</h3>
-            <p class="meta">$9.99 &middot; e-gift card emailed to your friend</p>
+            <p class="meta" id="gift-card-form-price">$5.99 &middot; e-gift card emailed to your friend</p>
             <label>Recipient&rsquo;s Name
               <input name="recipientName" maxlength="60" autocomplete="off" required />
             </label>
@@ -359,7 +359,7 @@
               <textarea name="message" maxlength="500" rows="4" placeholder="Thinking of you and your sweet horse..."></textarea>
             </label>
             <p class="form-error" id="gift-card-error" hidden></p>
-            <button type="submit" class="solid-btn wide">Send Gift Card &middot; $9.99</button>
+            <button type="submit" class="solid-btn wide">Send Gift Card &middot; $5.99</button>
             <button type="button" class="ghost-btn wide" id="gift-card-back">Back to the shop</button>
           </form>
           <div id="gift-card-confirm" class="gift-card-confirm" hidden>
@@ -370,7 +370,7 @@
             <div class="gift-card-code-box">
               <span>Gift card code</span>
               <strong id="gift-card-confirm-code"></strong>
-              <em>$9.99 Barn Keepsake Credit</em>
+              <em>$5.99 Barn Keepsake Credit</em>
             </div>
             <blockquote class="gift-card-note" id="gift-card-confirm-note" hidden></blockquote>
             <p class="gift-card-link-row"><a id="gift-card-confirm-link" href="#" target="_blank" rel="noopener"></a></p>
@@ -545,7 +545,7 @@
           <blockquote class="gift-card-note" id="gift-recipient-message" hidden></blockquote>
           <p class="gift-recipient-sign">&mdash; <span id="gift-recipient-sender2"></span></p>
           <div class="gift-card-code-box">
-            <em id="gift-recipient-credit">$9.99 Barn Keepsake Credit</em>
+            <em id="gift-recipient-credit">$5.99 Barn Keepsake Credit</em>
             <strong id="gift-recipient-code"></strong>
           </div>
           <p class="gift-recipient-status" id="gift-recipient-status" hidden></p>

@@ -159,13 +159,13 @@ export async function initSchema() {
   // new horse signed up gets the next number in order.
   await ensureColumn("memorials", "stall_number", "stall_number INTEGER");
 
-  // $9.99 "Gift a Place in the Barn" e-gift cards (SQLite; Postgres uses migrations/007_gift_cards.sql).
+  // $5.99 "Gift a Place in the Barn" e-gift cards (SQLite; Postgres uses migrations/007_gift_cards.sql).
   await exec(
     "CREATE TABLE IF NOT EXISTS gift_cards (" +
       "id TEXT PRIMARY KEY," +
       "code TEXT NOT NULL UNIQUE," +
-      "amount_cents INTEGER NOT NULL DEFAULT 999," +
-      "remaining_cents INTEGER NOT NULL DEFAULT 999," +
+      "amount_cents INTEGER NOT NULL DEFAULT 599," +
+      "remaining_cents INTEGER NOT NULL DEFAULT 599," +
       "recipient_name TEXT NOT NULL DEFAULT ''," +
       "recipient_email TEXT NOT NULL DEFAULT ''," +
       "sender_name TEXT NOT NULL DEFAULT ''," +

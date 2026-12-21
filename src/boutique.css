@@ -400,7 +400,7 @@ button.boutique-card:focus-visible {
 #memorial-body .memorial-bottom-actions #photo-slot-note { margin: 4px 0 8px; }
 #memorial-body .memorial-bottom-actions #add-more-photos { margin: 0; }
 
-/* ---- $9.99 Gift a Place in the Barn e-gift card ---- */
+/* ---- $5.99 Gift a Place in the Barn e-gift card ---- */
 .boutique-shop .shop-grid > .gift-card-shop-card { grid-column: 1 / -1; width: min(360px, 100%); justify-self: center; }
 .gift-card-form { display: grid; gap: 12px; }
 .gift-card-form[hidden], .gift-card-confirm[hidden], .gift-recipient-modal[hidden], .gift-credit-applied[hidden] { display: none !important; }
