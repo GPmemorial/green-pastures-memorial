@@ -148,6 +148,15 @@ function clean(value, max) {
     .slice(0, max);
 }
 
+// Free "Heart Horse" flag: accepts isHeartHorse / is_heart_horse as "1", "true", true or "on".
+// Returns null when the field was not sent at all.
+function readHeartHorse(body) {
+  const raw = body?.isHeartHorse ?? body?.is_heart_horse;
+  if (raw === undefined || raw === null) return null;
+  const value = String(raw).trim().toLowerCase();
+  return ["1", "true", "on", "yes"].includes(value) ? 1 : 0;
+}
+
 function cleanMultiline(value, max) {
   return String(value ?? "")
     .replace(/\r\n/g, "\n")
@@ -679,6 +688,7 @@ app.post(
     const location = ["paddock", "pasture"].includes(req.body.location) ? req.body.location : "barn";
     const doorStyle = DOOR_STYLES.includes(req.body.doorStyle) ? req.body.doorStyle : "classic-oak";
     const goldenGlow = req.body.goldenGlow === "1" || req.body.goldenGlow === "true" ? 1 : 0;
+    const isHeartHorse = readHeartHorse(req.body) ?? 0;
     const email = clean(req.body.email, 120).toLowerCase();
     const emailUpdates = req.body.emailUpdates === "1" || req.body.emailUpdates === "true" ? 1 : 0;
 
@@ -713,8 +723,8 @@ app.post(
       `INSERT INTO memorials (
         id, horse_name, barn_name, birth_year, passing_year, tribute, photo_path,
         portrait_seed, location, slot_index, door_style, golden_glow, created_at,
-        email, email_updates, edit_token, stall_number
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(stall_number), 0) + 1 FROM memorials))`,
+        email, email_updates, edit_token, stall_number, is_heart_horse
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(stall_number), 0) + 1 FROM memorials), ?)`,
       [
         memorialId,
         horseName,
@@ -732,6 +742,7 @@ app.post(
         email || null,
         email ? emailUpdates : 0,
         editToken,
+        isHeartHorse,
       ]
     );
 
@@ -804,6 +815,9 @@ app.post(
     const tribute = cleanMultiline(req.body.tribute, 1200);
     const doorStyle = DOOR_STYLES.includes(req.body.doorStyle) ? req.body.doorStyle : row.door_style;
     const goldenGlow = req.body.goldenGlow === "1" || req.body.goldenGlow === "true" ? 1 : 0;
+    // Leave the Heart Horse flag unchanged when an edit does not send it.
+    const heartHorseSent = readHeartHorse(req.body);
+    const isHeartHorse = heartHorseSent ?? (row.is_heart_horse === true || Number(row.is_heart_horse || 0) === 1 ? 1 : 0);
     const email = clean(req.body.email, 120).toLowerCase();
     const emailUpdates = req.body.emailUpdates === "1" || req.body.emailUpdates === "true" ? 1 : 0;
     if (email && !validEmail(email)) {
@@ -815,7 +829,8 @@ app.post(
     await run(
       `UPDATE memorials SET
         horse_name = ?, barn_name = ?, birth_year = ?, passing_year = ?, tribute = ?,
-        door_style = ?, golden_glow = ?, photo_path = ?, email = ?, email_updates = ?
+        door_style = ?, golden_glow = ?, photo_path = ?, email = ?, email_updates = ?,
+        is_heart_horse = ?
        WHERE id = ?`,
       [
         horseName,
@@ -828,6 +843,7 @@ app.post(
         photoPath,
         email || null,
         email ? emailUpdates : 0,
+        isHeartHorse,
         row.id,
       ]
     );

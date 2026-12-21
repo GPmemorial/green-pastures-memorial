@@ -1571,3 +1571,27 @@ legend { padding: 0 4px; font-weight: 700; }
 .loader-horse-2 { width: 100px; height: 87px; bottom: 40px; }
 .loader-horse-3 { width: 88px; height: 77px; bottom: 44px; }
 .loader-horse svg path { fill: currentColor; }
+
+/* Free Heart Horse checkbox and memorial badge */
+.heart-toggle .heart-mark {
+  color: #c8324a;
+  font-size: 0.95em;
+}
+.heart-horse-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: -2px 0 8px;
+  padding: 2px 10px 2px 8px;
+  border-radius: 999px;
+  border: 1px solid #f1c3cb;
+  background: #fff5f6;
+  color: #a3263c;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.heart-horse-badge span {
+  color: #d6334f;
+  font-size: 0.9em;
+}

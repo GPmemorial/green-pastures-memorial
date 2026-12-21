@@ -315,6 +315,7 @@ export function createUI({ world }) {
         <div>
           <h2></h2>
           <p class="meta"></p>
+          ${memorial.isHeartHorse ? '<p class="heart-horse-badge"><span aria-hidden="true">&#10084;</span> Heart Horse</p>' : ""}
         </div>
       </div>
       <p class="tribute-copy"></p>
@@ -1561,6 +1562,7 @@ export function createUI({ world }) {
     form.email.value = data.email || "";
     form.emailUpdates.checked = Boolean(data.emailUpdates);
     form.goldenGlow.checked = Boolean(data.memorial.goldenGlow);
+    form.isHeartHorse.checked = Boolean(data.memorial.isHeartHorse);
     const door = form.querySelector(`input[name="doorStyle"][value="${data.memorial.doorStyle}"]`);
     if (door) door.checked = true;
     $("manage-door-field").hidden = data.memorial.location !== "barn";
@@ -1732,6 +1734,7 @@ export function createUI({ world }) {
       data.set("location", form.location.value);
       data.set("doorStyle", form.doorStyle.value);
       data.set("goldenGlow", form.goldenGlow.checked ? "1" : "0");
+      data.set("isHeartHorse", form.isHeartHorse.checked ? "1" : "0");
       data.set("email", form.email.value);
       data.set("emailUpdates", form.emailUpdates.checked ? "1" : "0");
       const file = form.photo.files?.[0];
@@ -1924,6 +1927,7 @@ export function createUI({ world }) {
       data.set("tribute", form.tribute.value);
       data.set("doorStyle", form.doorStyle.value || "classic-oak");
       data.set("goldenGlow", form.goldenGlow.checked ? "1" : "0");
+      data.set("isHeartHorse", form.isHeartHorse.checked ? "1" : "0");
       data.set("email", form.email.value);
       data.set("emailUpdates", form.emailUpdates.checked ? "1" : "0");
       const file = form.photo.files?.[0];

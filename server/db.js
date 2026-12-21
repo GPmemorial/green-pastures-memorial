@@ -124,6 +124,8 @@ export async function initSchema() {
   // Portrait frame upgrade: black-iron (free default), gold, silver, or custom + hex color.
   await ensureColumn("memorials", "frame_style", "frame_style TEXT NOT NULL DEFAULT 'black-iron'");
   await ensureColumn("memorials", "frame_color", "frame_color TEXT");
+  // Free Heart Horse sticker (Postgres also covered by migrations/008_heart_horse.sql).
+  await ensureColumn("memorials", "is_heart_horse", "is_heart_horse INTEGER NOT NULL DEFAULT 0");
   await ensureColumn("checkout_orders", "frame_color", "frame_color TEXT");
   // Memory Video add-on: purchased video slots, and the clips themselves (stored in the database).
   await ensureColumn("memorials", "video_limit", "video_limit INTEGER NOT NULL DEFAULT 0");
@@ -272,6 +274,7 @@ export async function serializeMemorial(row, { detail = false } = {}) {
     stallNumber: row.stall_number == null ? null : Number(row.stall_number),
     doorStyle: row.door_style,
     goldenGlow: Boolean(Number(row.golden_glow)),
+    isHeartHorse: row.is_heart_horse === true || Number(row.is_heart_horse || 0) === 1,
     frameStyle: FRAME_STYLES.includes(row.frame_style) ? row.frame_style : "black-iron",
     frameColor: row.frame_style === "custom" && isValidFrameColor(row.frame_color) ? row.frame_color.toLowerCase() : null,
     createdAt: row.created_at,

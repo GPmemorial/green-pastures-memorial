@@ -283,6 +283,74 @@ function stallNumberTexture(memorial) {
   return texture;
 }
 
+// Crisp vinyl-sticker heart: warm rose-red heart with a thick white sticker border,
+// a soft drop shadow and a subtle glossy highlight.
+let heartStickerTexture = null;
+function heartStickerCanvasTexture() {
+  if (heartStickerTexture) return heartStickerTexture;
+  const size = 512;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  const heartPath = (scale, dx = 0, dy = 0) => {
+    ctx.beginPath();
+    const steps = 240;
+    for (let i = 0; i <= steps; i += 1) {
+      const t = (i / steps) * Math.PI * 2;
+      const x = 16 * Math.sin(t) ** 3;
+      const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+      const px = size / 2 + x * scale + dx;
+      const py = size / 2 - y * scale + dy + size * 0.02;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  };
+  // Soft shadow under the sticker.
+  ctx.save();
+  ctx.shadowColor = "rgba(40, 16, 12, 0.45)";
+  ctx.shadowBlur = 22;
+  ctx.shadowOffsetY = 10;
+  heartPath(12.4);
+  ctx.fillStyle = "#ffffff";
+  ctx.fill();
+  ctx.restore();
+  // White sticker border.
+  heartPath(12.4);
+  ctx.fillStyle = "#ffffff";
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "rgba(214, 196, 190, 0.9)";
+  ctx.stroke();
+  // Warm red / rose heart.
+  heartPath(9.9);
+  const fill = ctx.createLinearGradient(0, size * 0.18, 0, size * 0.86);
+  fill.addColorStop(0, "#f0506a");
+  fill.addColorStop(0.45, "#dc2f4c");
+  fill.addColorStop(1, "#b01e3c");
+  ctx.fillStyle = fill;
+  ctx.fill();
+  // Subtle sheen on the upper-left lobe.
+  ctx.save();
+  heartPath(9.9);
+  ctx.clip();
+  const sheen = ctx.createRadialGradient(size * 0.37, size * 0.36, 4, size * 0.37, size * 0.36, size * 0.2);
+  sheen.addColorStop(0, "rgba(255, 255, 255, 0.62)");
+  sheen.addColorStop(1, "rgba(255, 255, 255, 0)");
+  ctx.fillStyle = sheen;
+  ctx.fillRect(0, 0, size, size);
+  ctx.beginPath();
+  ctx.ellipse(size * 0.36, size * 0.34, size * 0.075, size * 0.04, -0.6, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+  ctx.fill();
+  ctx.restore();
+  heartStickerTexture = new THREE.CanvasTexture(canvas);
+  heartStickerTexture.colorSpace = THREE.SRGBColorSpace;
+  heartStickerTexture.anisotropy = 4;
+  return heartStickerTexture;
+}
+
 function portraitCanvas(memorial, image) {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
@@ -1900,6 +1968,36 @@ export function createWorld(canvas, hooks = {}) {
     group.add(plaque);
   }
 
+  // Free Heart Horse sticker. Barn: on the stall door's upper-left, over the top-left corner of
+  // the portrait frame (clear of the lantern on the right, the brass nameplate, the ribbons under
+  // it and the floor gifts) where it stays fully on screen on phones for stalls on either side of
+  // the aisle. Paddock / pasture: on the top-left corner of the portrait plaque frame, opposite
+  // the lantern.
+  function addHeartSticker(group, memorial) {
+    if (!(memorial && (memorial.isHeartHorse === true || memorial.isHeartHorse === 1))) return;
+    const barn = memorial.location === "barn";
+    const side = 0.22;
+    const sticker = new THREE.Mesh(
+      new THREE.PlaneGeometry(side, side),
+      new THREE.MeshBasicMaterial({
+        map: heartStickerCanvasTexture(),
+        transparent: true,
+        depthWrite: false,
+        toneMapped: false,
+      })
+    );
+    if (barn) {
+      sticker.position.set(-0.33, 2.25, 0.2);
+      sticker.rotation.z = 0.16;
+    } else {
+      sticker.position.set(-0.43, 2.07, 0.262);
+      sticker.rotation.z = 0.16;
+    }
+    sticker.renderOrder = 3;
+    sticker.userData.heartSticker = true;
+    group.add(sticker);
+  }
+
   function addGrilleBars(group, y, height, skipCenter) {
     for (let i = -5; i <= 5; i += 1) {
       if (skipCenter && Math.abs(i) <= 1) continue;
@@ -2046,6 +2144,7 @@ export function createWorld(canvas, hooks = {}) {
       group.add(plateRim);
 
       addLantern(group, 0.62, 2.15, 0.16, memorial.goldenGlow || (memorial.tributes?.lantern || 0) > 0);
+      addHeartSticker(group, memorial);
       addShopAccents(group, memorial, addOfferings(group, memorial));
       addStallNumberPlaque(group, memorial, "barn");
 
@@ -2124,6 +2223,7 @@ export function createWorld(canvas, hooks = {}) {
       plate.position.set(0, 0.86, 0.19);
       group.add(plate);
       addLantern(group, 0.42, 2.05, 0.18, memorial.goldenGlow || (memorial.tributes?.lantern || 0) > 0);
+      addHeartSticker(group, memorial);
       addShopAccents(group, memorial, addOfferings(group, memorial));
       addStallNumberPlaque(group, memorial, location);
 
