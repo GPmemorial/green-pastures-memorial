@@ -26,6 +26,7 @@ import {
   run,
 } from "./db.js";
 import { runCleanSlateOnce } from "./cleanSlate.js";
+import { runHenryUpdateOnce } from "./henryUpdate.js";
 import { initStore, storageMode } from "./sql.js";
 import { deleteAsset, readAsset, saveAsset } from "./assets.js";
 import {
@@ -959,6 +960,7 @@ async function start() {
   await runCleanSlateOnce();
   // Stall numbers: Henry = 1, Chase = 2, others by signup order (idempotent).
   await assignStallNumbers();
+  await runHenryUpdateOnce();
   const expired = await purgeExpiredRemovals();
   for (const row of expired) {
     for (const photoPath of row.photoPaths || []) {
