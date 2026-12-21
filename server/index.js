@@ -50,6 +50,8 @@ import {
 } from "./giftCards.js";
 import { logNoteEmailStatus, queueOwnerNoteEmail } from "./noteEmails.js";
 import { freeTributesFor, TRIBUTE_NAMES } from "../shared/tributes.js";
+import { ensureAnalyticsSchema, recordVisit, statsSummary } from "./analytics.js";
+import { STATS_PAGE_HTML } from "./statsPage.js";
 import {
   shopItem,
   photoPack,
@@ -290,6 +292,51 @@ app.post(
     res.json({ ok: true });
   }
 );
+
+// ---- Anonymous visitor stats (unlisted /stats page; aggregate counts only) ----
+function noIndexNoStore(res) {
+  res.set("X-Robots-Tag", "noindex, nofollow");
+  res.set("Cache-Control", "no-store");
+}
+
+function liveVisitorCount() {
+  prunePresence();
+  return presence.size;
+}
+
+app.post(
+  "/api/visit",
+  express.text({ type: ["text/plain", "application/json"], limit: "4kb" }),
+  (req, res) => {
+    res.set("Cache-Control", "no-store");
+    let body = req.body;
+    if (typeof body === "string") {
+      try {
+        body = JSON.parse(body);
+      } catch {
+        body = {};
+      }
+    }
+    if (!body || typeof body !== "object") body = {};
+    // Answer immediately; recording happens in the background and never affects the visitor.
+    res.status(204).end();
+    recordVisit(req, body).catch((err) => console.error("visit tracking failed:", err?.message || err));
+  }
+);
+
+app.get("/api/stats", async (_req, res, next) => {
+  noIndexNoStore(res);
+  try {
+    res.json(await statsSummary(liveVisitorCount()));
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.get(["/stats", "/stats/"], (_req, res) => {
+  noIndexNoStore(res);
+  res.type("html").send(STATS_PAGE_HTML);
+});
 
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true, storage: storageMode(), payments: paymentsMode() });
@@ -1044,6 +1091,7 @@ app.use((err, _req, res, _next) => {
 async function start() {
   await initStore();
   await initSchema();
+  await ensureAnalyticsSchema();
   await ensureMonthlyDigestSchema();
   // Practice/demo horses and gifts are no longer seeded; the barn starts clean.
   await runCleanSlateOnce();

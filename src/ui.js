@@ -1,3 +1,4 @@
+import { trackMemorialView } from "./analytics.js";
 import {
   createMemorial,
   fetchManagedMemorial,
@@ -290,6 +291,7 @@ export function createUI({ world }) {
 
   async function openMemorial(id, { walk = true } = {}) {
     const memorial = await fetchMemorial(id);
+    trackMemorialView(memorial.id);
     state.current = memorial;
     $("directory").hidden = true;
     $("add-modal").hidden = true;
