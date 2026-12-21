@@ -25,6 +25,7 @@ import { loadImage, portraitDataUrl } from "./portraits.js";
 import { FRAME_SWATCHES, MEMORIAL_NOTE, formatPrice, frameItem, isHangingItem, isRibbonItem, memorialNoteItem, photoPack, plushItem, shopItem, GIFT_CARD } from "../shared/shop.js";
 import { shopArt } from "./shopArt.js";
 import { COUNTRY_OPTIONS } from "../shared/countries.js";
+import { freeTributesFor } from "../shared/tributes.js";
 import { flagImgHtml } from "./flags.js";
 
 // Optional "Country (optional)" dropdowns on Add My Horse and Manage Memorial.
@@ -336,13 +337,8 @@ export function createUI({ world }) {
       <div class="photo-strip" id="photo-strip"></div>
       <p class="place-line"></p>
       <div class="counts"></div>
-      <p class="note-copy">Lighting a lantern, leaving a simple carrot, apple, or wildflowers, and signing the guestbook are free.</p>
-      <div class="tribute-actions">
-        <button type="button" data-tribute="lantern">Light a lantern</button>
-        <button type="button" data-tribute="carrot">Leave a carrot</button>
-        <button type="button" data-tribute="apple">Leave an apple</button>
-        <button type="button" data-tribute="wildflower">Leave wildflowers</button>
-      </div>
+      <p class="note-copy tribute-note"></p>
+      <div class="tribute-actions"></div>
       <button type="button" class="solid-btn wide" id="open-shop">Tack & Tribute Shop</button>
       <section class="memorial-notes" id="memorial-notes">
         <div class="memorial-notes-head">
@@ -389,9 +385,36 @@ export function createUI({ world }) {
       memorial.tribute || "A quiet place to remember them.";
     body.querySelector(".place-line").textContent = [stallLabel(memorial), placeOf(memorial)].filter(Boolean).join(" · ");
     const t = memorial.tributes || {};
-    body.querySelector(".counts").textContent = `${t.lantern || 0} lanterns · ${t.carrot || 0} carrots · ${
-      t.apple || 0
-    } apples · ${t.wildflower || 0} wildflowers`;
+    // Free tribute buttons depend on the horse's place: carrots in the barn, apples and
+    // wildflowers at the paddock and pasture. The lantern is now a shop keepsake.
+    const freeTributes = freeTributesFor(memorial.location);
+    const tributeButtons = {
+      carrot: "Leave a carrot",
+      apple: "Leave an apple",
+      wildflower: "Leave wildflowers",
+    };
+    const actions = body.querySelector(".tribute-actions");
+    freeTributes.forEach((kind) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.dataset.tribute = kind;
+      btn.textContent = tributeButtons[kind];
+      actions.append(btn);
+    });
+    const freeNames = freeTributes.map((kind) => ({ carrot: "a simple carrot", apple: "an apple", wildflower: "wildflowers" })[kind]);
+    body.querySelector(".tribute-note").textContent = `Leaving ${freeNames.join(" or ")} and signing the guestbook are free. A Memorial Lantern can be left from the shop.`;
+    // Counts keep every saved tribute, including lanterns lit before the lantern moved to the shop
+    // and any earlier tributes that are no longer offered for this place.
+    const countLabels = { lantern: ["lantern", "lanterns"], carrot: ["carrot", "carrots"], apple: ["apple", "apples"], wildflower: ["wildflower", "wildflowers"] };
+    const countParts = [];
+    ["lantern", "carrot", "apple", "wildflower"].forEach((kind) => {
+      const n = Number(t[kind] || 0);
+      if (freeTributes.includes(kind) || n > 0) countParts.push(`${n} ${n === 1 ? countLabels[kind][0] : countLabels[kind][1]}`);
+    });
+    Object.keys(t).forEach((kind) => {
+      if (!countLabels[kind] && Number(t[kind]) > 0) countParts.push(`${t[kind]} ${kind}`);
+    });
+    body.querySelector(".counts").textContent = countParts.join(" · ");
 
     const giftItems = body.querySelector("#gift-items");
     if (!(memorial.gifts || []).filter((gift) => !memorialNoteItem(gift.itemId)).length) {

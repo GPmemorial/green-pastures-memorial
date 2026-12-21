@@ -2,6 +2,7 @@ export const SHOP_CATEGORIES = [
   { id: "western", label: "Western items" },
   { id: "english", label: "English horse items" },
   { id: "ribbons", label: "Ribbons" },
+  { id: "lanterns", label: "Lanterns" },
   { id: "treats", label: "Treats" },
   { id: "halters", label: "Halters" },
   { id: "frames", label: "Portrait Frames" },
@@ -64,7 +65,17 @@ export function plushItem(itemId) {
 }
 
 
+// $0.99 Memorial Lantern: formerly a free tribute, now a keepsake gift set in front of their place.
+export const MEMORIAL_LANTERN = {
+  id: "memorial-lantern",
+  category: "lanterns",
+  name: "Memorial Lantern",
+  priceCents: 99,
+  blurb: "A glowing brass-and-glass lantern, set in front of their stall or fence post to keep a warm light for them.",
+};
+
 export const SHOP_ITEMS = [
+  MEMORIAL_LANTERN,
   {
     id: "western-saddle",
     category: "western",

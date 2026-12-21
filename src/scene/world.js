@@ -1659,6 +1659,59 @@ export function createWorld(canvas, hooks = {}) {
         c.rotation.x = -0.3;
         group.add(c);
       });
+    } else if (itemId === "memorial-lantern") {
+      // $0.99 Memorial Lantern: a brass-framed glass lantern with a lit candle, standing on the floor.
+      const brass = new THREE.MeshStandardMaterial({ color: 0xc9a04e, roughness: 0.32, metalness: 0.75 });
+      const darkBrass = new THREE.MeshStandardMaterial({ color: 0x8a6a30, roughness: 0.4, metalness: 0.7 });
+      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.096, 0.018, 20), darkBrass);
+      foot.position.y = 0.009;
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.084, 0.022, 20), brass);
+      base.position.y = 0.029;
+      group.add(foot, base);
+      const glowGlass = new THREE.MeshPhysicalMaterial({
+        color: 0xffd98a,
+        emissive: 0xffb347,
+        emissiveIntensity: 0.55,
+        roughness: 0.12,
+        transmission: 0.35,
+        transparent: true,
+        opacity: 0.62,
+        depthWrite: false,
+      });
+      const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.068, 0.17, 4, 1, false, Math.PI / 4), glowGlass);
+      glass.position.y = 0.125;
+      glass.renderOrder = 2;
+      group.add(glass);
+      const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.022, 0.07, 14), new THREE.MeshStandardMaterial({ color: 0xf8efd8, roughness: 0.6 }));
+      candle.position.y = 0.075;
+      group.add(candle);
+      const flame = new THREE.Mesh(
+        new THREE.SphereGeometry(0.012, 10, 8),
+        new THREE.MeshStandardMaterial({ color: 0xfff4c8, emissive: 0xffc25a, emissiveIntensity: 3.2, roughness: 0.3 })
+      );
+      flame.scale.set(0.8, 1.7, 0.8);
+      flame.position.y = 0.126;
+      group.add(flame);
+      const innerGlow = new THREE.PointLight(0xffb85c, 0.35, 0.9, 2);
+      innerGlow.position.y = 0.13;
+      group.add(innerGlow);
+      // four brass corner posts
+      for (let i = 0; i < 4; i += 1) {
+        const a = (i / 4) * Math.PI * 2;
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.176, 0.011), brass);
+        post.position.set(Math.cos(a) * 0.066, 0.126, Math.sin(a) * 0.066);
+        post.rotation.y = -a;
+        group.add(post);
+      }
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.07, 0.016, 4, 1, false, Math.PI / 4), brass);
+      rim.position.y = 0.218;
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(0.092, 0.06, 4, 1, false, Math.PI / 4), brass);
+      roof.position.y = 0.256;
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), darkBrass);
+      cap.position.y = 0.29;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.005, 8, 18), brass);
+      ring.position.y = 0.318;
+      group.add(rim, roof, cap, ring);
     } else {
       const token = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.08), mat(0xb0894f));
       token.position.y = 0.05;

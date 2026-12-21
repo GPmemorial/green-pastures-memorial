@@ -564,7 +564,43 @@ export function giftCardArt() {
   '</svg>';
 }
 
+function memorialLantern(k) {
+  const brass = 'url(#' + k + 'brass)';
+  return shadow +
+  '<defs>' +
+  '<radialGradient id="' + k + 'glow" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#fff6cf"/><stop offset=".45" stop-color="#ffd36b"/><stop offset="1" stop-color="#e08a22"/></radialGradient>' +
+  '<radialGradient id="' + k + 'halo" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd36b" stop-opacity=".55"/><stop offset="1" stop-color="#ffd36b" stop-opacity="0"/></radialGradient>' +
+  '<linearGradient id="' + k + 'glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity=".55"/><stop offset=".25" stop-color="#ffffff" stop-opacity=".05"/><stop offset=".8" stop-color="#ffffff" stop-opacity=".05"/><stop offset="1" stop-color="#ffffff" stop-opacity=".4"/></linearGradient>' +
+  '</defs>' +
+  '<circle cx="80" cy="86" r="58" fill="url(#' + k + 'halo)"/>' +
+  // carry ring and cap
+  '<circle cx="80" cy="20" r="8" fill="none" stroke="' + brass + '" stroke-width="3"/>' +
+  '<rect x="77" y="27" width="6" height="7" rx="2" fill="' + brass + '"/>' +
+  '<path d="M52 50 L80 32 L108 50 Z" fill="' + brass + '" stroke="#7a5a22" stroke-width=".8" stroke-linejoin="round"/>' +
+  '<path d="M62 45 L80 35 L80 50 Z" fill="#fff3c9" opacity=".45"/>' +
+  '<rect x="48" y="49" width="64" height="7" rx="2" fill="' + brass + '" stroke="#7a5a22" stroke-width=".6"/>' +
+  // glass body with warm glow
+  '<path d="M55 56 L105 56 L109 116 L51 116 Z" fill="url(#' + k + 'glow)" stroke="#8a6530" stroke-width=".8"/>' +
+  '<path d="M55 56 L105 56 L109 116 L51 116 Z" fill="url(#' + k + 'glass)"/>' +
+  // candle
+  '<rect x="72" y="90" width="16" height="24" rx="2" fill="#fbf3df" stroke="#d9c9a6" stroke-width=".6"/>' +
+  '<path d="M80 74 C75 81 75.5 87 80 89.5 C84.5 87 85 81 80 74 Z" fill="#fffbe6"/>' +
+  '<path d="M80 79 C78 82.5 78.2 86 80 87.5 C81.8 86 82 82.5 80 79 Z" fill="#ffb23a"/>' +
+  // brass frame posts and mullions
+  '<path d="M55 56 L51 116" stroke="' + brass + '" stroke-width="4" stroke-linecap="round"/>' +
+  '<path d="M105 56 L109 116" stroke="' + brass + '" stroke-width="4" stroke-linecap="round"/>' +
+  '<path d="M80 56 L80 116" stroke="' + brass + '" stroke-width="1.6" opacity=".85"/>' +
+  '<path d="M53.5 84 L106.5 84" stroke="' + brass + '" stroke-width="1.4" opacity=".7"/>' +
+  // glass highlights
+  '<path d="M60 62 L58 110" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity=".55"/>' +
+  // base
+  '<rect x="47" y="115" width="66" height="8" rx="2" fill="' + brass + '" stroke="#7a5a22" stroke-width=".6"/>' +
+  '<path d="M44 123 L116 123 L120 134 L40 134 Z" fill="' + brass + '" stroke="#7a5a22" stroke-width=".8" stroke-linejoin="round"/>' +
+  '<path d="M44 124 L116 124" stroke="#fff3c9" stroke-width="1" opacity=".6"/>';
+}
+
 const ART = {
+  "memorial-lantern": memorialLantern,
   "western-saddle": westernSaddle,
   "cowboy-hat": cowboyHat,
   "lariat-rope": lariat,

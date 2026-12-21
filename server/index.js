@@ -49,6 +49,7 @@ import {
   sendGiftCardEmail,
 } from "./giftCards.js";
 import { logNoteEmailStatus, queueOwnerNoteEmail } from "./noteEmails.js";
+import { freeTributesFor, TRIBUTE_NAMES } from "../shared/tributes.js";
 import {
   shopItem,
   photoPack,
@@ -944,7 +945,15 @@ app.post("/api/memorials/:id/tributes", async (req, res) => {
   }
   const kind = clean(req.body.kind, 20);
   if (!TRIBUTE_KINDS.includes(kind)) {
-    res.status(400).json({ error: "Please choose a lantern, carrot, apple, or wildflowers." });
+    res.status(400).json({ error: "Please choose a carrot, apple, or wildflowers." });
+    return;
+  }
+  const allowed = freeTributesFor(memorial.location);
+  if (!allowed.includes(kind)) {
+    const names = allowed.map((k) => TRIBUTE_NAMES[k] || k);
+    const place = memorial.location === "barn" ? "barn stalls" : memorial.location === "paddock" ? "paddock memorials" : "pasture memorials";
+    const lantern = kind === "lantern" ? " The Memorial Lantern is now in the Tack & Tribute Shop." : "";
+    res.status(400).json({ error: `Free tributes for ${place} are ${names.join(" and ")}.${lantern}` });
     return;
   }
   await run(`INSERT INTO tributes (id, memorial_id, kind, created_at) VALUES (?, ?, ?, ?)`, [
