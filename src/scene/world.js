@@ -264,11 +264,11 @@ function portraitCanvas(memorial, image) {
 export function createWorld(canvas, hooks = {}) {
   const renderer = new THREE.WebGLRenderer({
     canvas,
-    antialias: window.innerWidth > 720,
+    antialias: true,
     alpha: false,
     powerPreference: "high-performance",
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth > 720 ? 1.75 : 1.4));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth > 720 ? 2 : 2));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = window.innerWidth > 720;
@@ -847,34 +847,98 @@ export function createWorld(canvas, hooks = {}) {
     return lamp;
   }
 
+  // Soft round grounding shadow so floor gifts read clearly against the brick aisle.
+  let giftShadowTexture = null;
+  function giftShadowDisc(radius) {
+    if (!giftShadowTexture) {
+      const c = document.createElement("canvas");
+      c.width = c.height = 256;
+      const ctx = c.getContext("2d");
+      const g = ctx.createRadialGradient(128, 128, 6, 128, 128, 126);
+      g.addColorStop(0, "rgba(28, 16, 8, 0.5)");
+      g.addColorStop(0.5, "rgba(28, 16, 8, 0.3)");
+      g.addColorStop(1, "rgba(28, 16, 8, 0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 256);
+      giftShadowTexture = new THREE.CanvasTexture(c);
+      giftShadowTexture.colorSpace = THREE.SRGBColorSpace;
+    }
+    const disc = new THREE.Mesh(
+      new THREE.PlaneGeometry(radius * 2.3, radius * 2.3),
+      new THREE.MeshBasicMaterial({ map: giftShadowTexture, transparent: true, depthWrite: false })
+    );
+    disc.rotation.x = -Math.PI / 2;
+    disc.position.y = 0.006;
+    disc.renderOrder = 1;
+    return disc;
+  }
+
+  // Tribute offerings (carrots, apples, wildflowers) left on the floor in front of a stall.
+  // Returns the placed meshes so the gift layout can arrange them with the shop gifts.
   function addOfferings(parent, memorial) {
     const counts = memorial.tributes || {};
     const items = [];
     for (let i = 0; i < Math.min(counts.carrot || 0, 4); i += 1) items.push("carrot");
     for (let i = 0; i < Math.min(counts.apple || 0, 4); i += 1) items.push("apple");
     for (let i = 0; i < Math.min(counts.wildflower || 0, 4); i += 1) items.push("flower");
+    const placed = [];
     items.forEach((kind, i) => {
-      let mesh;
+      const mesh = new THREE.Group();
+      const body3d = new THREE.Group();
+      mesh.add(body3d);
       if (kind === "carrot") {
-        mesh = new THREE.Mesh(
-          new THREE.ConeGeometry(0.035, 0.16, 6),
-          new THREE.MeshStandardMaterial({ color: 0xe07a2f, roughness: 0.7 })
+        const body = new THREE.Mesh(
+          new THREE.ConeGeometry(0.035, 0.16, 18),
+          new THREE.MeshPhysicalMaterial({ color: 0xe8742a, roughness: 0.5, clearcoat: 0.25 })
         );
-        mesh.rotation.z = Math.PI;
+        body.rotation.z = Math.PI / 2;
+        body.rotation.y = 0.35;
+        body.position.y = 0.035;
+        body3d.add(body);
+        for (let k = 0; k < 3; k += 1) {
+          const top = new THREE.Mesh(new THREE.ConeGeometry(0.009, 0.07, 6), mat(0x4f8334));
+          top.position.set(0.105, 0.035 + (k - 1) * 0.012, (k - 1) * 0.018);
+          top.rotation.z = -Math.PI / 2 + (k - 1) * 0.3;
+          body3d.add(top);
+        }
       } else if (kind === "apple") {
-        mesh = new THREE.Mesh(
-          new THREE.SphereGeometry(0.055, 8, 8),
-          new THREE.MeshStandardMaterial({ color: 0xb4332a, roughness: 0.55 })
-        );
+        const apple = appleMesh(0xc2352b, 0.058);
+        body3d.add(apple);
       } else {
-        mesh = new THREE.Mesh(
-          new THREE.SphereGeometry(0.045, 7, 7),
-          new THREE.MeshStandardMaterial({ color: i % 2 ? 0xe8d36a : 0xd9e7f2, roughness: 0.6 })
-        );
+        // wildflower: petals around a golden center on a short green stem with a leaf
+        const petalColor = i % 2 ? 0xf2cf3e : 0xf4f7fb;
+        const centerColor = i % 2 ? 0x8a5a1c : 0xf0c23a;
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.005, 0.05, 6), mat(0x4f7a32));
+        stem.position.y = 0.025;
+        body3d.add(stem);
+        const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), mat(0x5f8a38));
+        leaf.scale.set(1.5, 0.25, 0.7);
+        leaf.position.set(0.018, 0.025, 0.004);
+        leaf.rotation.z = -0.4;
+        body3d.add(leaf);
+        const head = new THREE.Group();
+        head.position.y = 0.056;
+        for (let k = 0; k < 7; k += 1) {
+          const a = (k / 7) * Math.PI * 2;
+          const petal = new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 8), mat(petalColor, { roughness: 0.6 }));
+          petal.scale.set(1.25, 0.32, 0.62);
+          petal.position.set(Math.cos(a) * 0.026, 0, Math.sin(a) * 0.026);
+          petal.rotation.y = -a;
+          head.add(petal);
+        }
+        const center = new THREE.Mesh(new THREE.SphereGeometry(0.014, 12, 8), mat(centerColor, { roughness: 0.6 }));
+        center.scale.y = 0.6;
+        center.position.y = 0.004;
+        head.add(center);
+        body3d.add(head);
       }
-      mesh.position.set(-0.28 + (i % 4) * 0.16, 0.08, 0.34);
+      mesh.traverse((obj) => { if (obj.isMesh) obj.castShadow = true; });
+      mesh.userData.addShadow = () => mesh.add(giftShadowDisc(kind === "carrot" ? 0.07 : 0.06));
+      mesh.userData.offering = kind;
       parent.add(mesh);
+      placed.push(mesh);
     });
+    return placed;
   }
 
   function mat(color, extras = {}) {
@@ -1656,20 +1720,25 @@ export function createWorld(canvas, hooks = {}) {
     const { bottom, z, width } = nameplateBottom(memorial);
     const shown = ribbons.slice(0, 8);
     const perRow = Math.min(4, shown.length);
-    const spacing = Math.min(0.21, (width - 0.1) / Math.max(1, perRow));
-    const scale = Math.min(1, spacing / 0.17);
+    const spacing = Math.min(0.25, (width - 0.06) / Math.max(1, perRow));
+    const scale = Math.min(1.35, spacing / 0.17);
     shown.forEach((gift, index) => {
       const row = Math.floor(index / perRow);
       const col = index % perRow;
       const count = Math.min(perRow, shown.length - row * perRow);
       const ribbon = showRibbon(gift.itemId, scale);
-      ribbon.position.set((col - (count - 1) / 2) * spacing, bottom - 0.025 - row * 0.3 * scale, z + row * 0.012);
+      ribbon.position.set((col - (count - 1) / 2) * spacing, bottom - 0.02 - row * 0.3 * scale, z + row * 0.012);
       ribbon.userData.ribbon = gift.itemId;
       parent.add(ribbon);
     });
   }
 
-  function addShopAccents(parent, memorial) {
+  // Size multipliers for the gifts placed on the floor in front of stalls / paddock posts.
+  const FLOOR_GIFT_SCALE = 1.6;
+  const PLUSH_GIFT_SCALE = 1.45;
+  const OFFERING_SCALE = 1.6;
+
+  function addShopAccents(parent, memorial, offerings = []) {
     // Frame upgrades change the portrait frame itself; they are not placed as stall accents.
     const gifts = [...(memorial.gifts || [])].filter((gift) => !frameItem(gift.itemId) && !memoryVideoItem(gift.itemId)).sort((a, b) =>
       String(a.createdAt || "").localeCompare(String(b.createdAt || ""))
@@ -1686,24 +1755,88 @@ export function createWorld(canvas, hooks = {}) {
       accent.position.set(slot.x, slot.y, slot.z);
       parent.add(accent);
     });
-    floor.forEach((gift, index) => {
+
+    // Floor gifts are enlarged and arranged in tidy, centered rows on the apron in front of the
+    // stall door (or paddock / pasture post), with tribute carrots, apples and flowers alongside.
+    const box = new THREE.Box3();
+    // Measure in the memorial's own frame (offerings are already parented to the rotated memorial group).
+    const measure = (obj, scale) => {
+      obj.scale.setScalar(scale);
+      const holder = obj.parent;
+      if (holder) holder.remove(obj);
+      obj.position.set(0, 0, 0);
+      obj.rotation.set(0, 0, 0);
+      obj.updateMatrixWorld(true);
+      box.setFromObject(obj);
+      if (holder) holder.add(obj);
+      return {
+        w: Math.max(0.08, box.max.x - box.min.x),
+        d: Math.max(0.08, box.max.z - box.min.z),
+        cx: (box.max.x + box.min.x) / 2,
+        cz: (box.max.z + box.min.z) / 2,
+      };
+    };
+    const gap = 0.07;
+    const maxRowWidth = 2.3;
+    const pieces = [];
+    const plushPieces = [];
+    floor.forEach((gift) => {
       const accent = shopAccent(gift.itemId);
-      const col = index % 4;
-      const row = Math.floor(index / 4);
-      accent.position.set(-0.42 + col * 0.28, 0.02, 0.36 + row * 0.22);
-      parent.add(accent);
+      const size = measure(accent, FLOOR_GIFT_SCALE);
+      accent.add(giftShadowDisc(Math.max(size.w, size.d) * 0.42 / FLOOR_GIFT_SCALE));
+      pieces.push({ obj: accent, ...size });
     });
-    // Plush horses sit neatly in a row at the base of the stall door or fence post, in front of the keepsakes.
-    const plushZ = floor.length ? 0.36 + Math.ceil(floor.length / 4) * 0.22 + 0.04 : 0.4;
-    plushies.forEach((gift, index) => {
+    offerings.forEach((mesh) => {
+      pieces.push({ obj: mesh, ...measure(mesh, OFFERING_SCALE) });
+    });
+    plushies.forEach((gift) => {
       const plush = plushHorse(gift.itemId);
-      const perRow = 3;
-      const col = index % perRow;
-      const row = Math.floor(index / perRow);
-      const count = Math.min(perRow, plushies.length - row * perRow);
-      plush.position.set((col - (count - 1) / 2) * 0.3, 0.0, plushZ + row * 0.3);
-      plush.rotation.y = (col - (count - 1) / 2) * -0.25;
-      parent.add(plush);
+      const size = measure(plush, 1.15 * PLUSH_GIFT_SCALE);
+      plush.add(giftShadowDisc(Math.max(size.w, size.d) * 0.45 / (1.15 * PLUSH_GIFT_SCALE)));
+      plushPieces.push({ obj: plush, ...size, plush: true });
+    });
+
+    // Greedy rows: fill left to right, wrap when the row would grow wider than the stall front.
+    const rows = [];
+    let row = [];
+    let rowW = 0;
+    pieces.forEach((piece) => {
+      const add = piece.w + (row.length ? gap : 0);
+      if (row.length && rowW + add > maxRowWidth) {
+        rows.push(row);
+        row = [];
+        rowW = 0;
+      }
+      rowW += piece.w + (row.length ? gap : 0);
+      row.push(piece);
+    });
+    if (row.length) rows.push(row);
+
+    // Offerings measured before their grounding shadows were attached.
+    offerings.forEach((mesh) => mesh.userData.addShadow?.(mesh.userData.shadowRadius));
+
+    // Plush horses sit in centered rows of up to three in front of the keepsakes and offerings,
+    // so the smaller gifts stay visible against the door instead of hidden behind the plushies.
+    for (let i = 0; i < plushPieces.length; i += 3) {
+      rows.push(plushPieces.slice(i, i + 3));
+    }
+
+
+    // Start just in front of the door / post; plush rows sit a little further out so their
+    // taller heads do not hide the ribbons hanging under the nameplate.
+    let z = 0.2;
+    rows.forEach((r) => {
+      const depth = Math.max(...r.map((p) => p.d));
+      const total = r.reduce((sum, p) => sum + p.w, 0) + gap * (r.length - 1);
+      let x = -total / 2;
+      const zc = z + depth / 2;
+      r.forEach((p) => {
+        p.obj.position.set(x + p.w / 2 - p.cx, p.plush ? 0 : 0.012, zc - p.cz);
+        if (p.plush) p.obj.rotation.y = -p.obj.position.x * 0.35;
+        parent.add(p.obj);
+        x += p.w + gap;
+      });
+      z = zc + depth / 2 + 0.09;
     });
   }
 
@@ -1853,8 +1986,7 @@ export function createWorld(canvas, hooks = {}) {
       group.add(plateRim);
 
       addLantern(group, 0.62, 2.15, 0.16, memorial.goldenGlow || (memorial.tributes?.lantern || 0) > 0);
-      addOfferings(group, memorial);
-      addShopAccents(group, memorial);
+      addShopAccents(group, memorial, addOfferings(group, memorial));
 
       const hit = new THREE.Mesh(
         new THREE.BoxGeometry(1.8, 2.7, 0.5),
@@ -1931,8 +2063,7 @@ export function createWorld(canvas, hooks = {}) {
       plate.position.set(0, 0.86, 0.19);
       group.add(plate);
       addLantern(group, 0.42, 2.05, 0.18, memorial.goldenGlow || (memorial.tributes?.lantern || 0) > 0);
-      addOfferings(group, memorial);
-      addShopAccents(group, memorial);
+      addShopAccents(group, memorial, addOfferings(group, memorial));
 
       const hit = new THREE.Mesh(
         new THREE.BoxGeometry(1.2, 2.0, 0.55),
