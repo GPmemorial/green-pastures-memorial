@@ -50,7 +50,7 @@ function writeSavedIds(ids) {
 
 function yearsOf(memorial) {
   const years = [memorial.birthYear, memorial.passingYear].filter(Boolean).join(" – ");
-  return years || "Remembered with love";
+  return years || "";
 }
 
 function stallLabel(memorial) {
@@ -197,9 +197,13 @@ export function createUI({ world }) {
       const text = document.createElement("div");
       text.innerHTML = `<strong></strong><span></span>`;
       text.querySelector("strong").textContent = memorial.horseName;
-      text.querySelector("span").textContent = `${yearsOf(memorial)} · ${
-        memorial.location === "barn" ? "Barn Aisle" : memorial.location === "paddock" ? "Paddock Gate" : "Pasture"
-      }${stallLabel(memorial) ? ` · ${stallLabel(memorial)}` : ""}`;
+      text.querySelector("span").textContent = [
+        yearsOf(memorial),
+        memorial.location === "barn" ? "Barn Aisle" : memorial.location === "paddock" ? "Paddock Gate" : "Pasture",
+        stallLabel(memorial),
+      ]
+        .filter(Boolean)
+        .join(" · ");
       btn.append(img, text);
       btn.addEventListener("click", () => openMemorial(memorial.id, { walk: true }));
       if (savedOnly) {
