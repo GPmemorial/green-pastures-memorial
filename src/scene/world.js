@@ -1706,12 +1706,16 @@ export function createWorld(canvas, hooks = {}) {
     ];
   }
 
+  // Barn stall nameplates sit right below the horizontal mid rail (the break between the upper
+  // grille / opening and the lower wood door): rail bottom is 1.205 and the brass rim is 0.34 tall,
+  // so the rim top lands at 1.19, just under the rail, on every barn door style.
+  const BARN_PLATE_Y = 1.02;
+
   // Ribbons hang in a tidy row directly underneath the brass nameplate (rosette at top, tails down),
   // on barn stall doors and on outdoor paddock / pasture posts alike.
   function nameplateBottom(memorial) {
     if (memorial.location !== "barn") return { bottom: 0.86 - 0.13, z: 0.215, width: 0.9 };
-    const style = DOOR_STYLES[memorial.doorStyle] || DOOR_STYLES["classic-oak"];
-    const plateY = style.kind === "xbrace" ? 0.92 : 0.7;
+    const plateY = BARN_PLATE_Y;
     return { bottom: plateY - 0.17, z: 0.15, width: 0.98 };
   }
 
@@ -1974,7 +1978,7 @@ export function createWorld(canvas, hooks = {}) {
         photo.material.needsUpdate = true;
       });
 
-      const plateY = style.kind === "xbrace" ? 0.92 : 0.7;
+      const plateY = BARN_PLATE_Y;
       const plate = new THREE.Mesh(
         new THREE.PlaneGeometry(0.92, 0.28),
         new THREE.MeshBasicMaterial({ map: nameplateTexture(memorial), toneMapped: false })
