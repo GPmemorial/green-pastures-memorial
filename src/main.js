@@ -45,6 +45,8 @@ function parseHash() {
       token: decodeURIComponent(unsub[2]),
     };
   }
+  const gift = location.hash.match(/^#gift=([^&]+)/);
+  if (gift) return { type: "gift", code: decodeURIComponent(gift[1]) };
   if (location.hash === "#/privacy") return { type: "privacy" };
   if (location.hash === "#/terms") return { type: "terms" };
   return { type: "home" };
@@ -56,6 +58,7 @@ async function applyRoute() {
   if (route.type === "manage") await ui.openManage(route.id, route.token);
   if (route.type === "unsubscribe") await ui.unsubscribe(route.id, route.token);
   if (route.type === "privacy" || route.type === "terms") ui.openLegal(route.type);
+  if (route.type === "gift") await ui.openGiftRecipient(route.code);
 }
 
 async function handleCheckoutReturn() {
@@ -71,8 +74,7 @@ async function handleCheckoutReturn() {
     return false;
   }
   if (checkout === "success" && sessionId) {
-    await ui.finishCheckout(sessionId);
-    return true;
+    return await ui.finishCheckout(sessionId);
   }
   return false;
 }

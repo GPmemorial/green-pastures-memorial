@@ -7,6 +7,7 @@ export const SHOP_CATEGORIES = [
   { id: "frames", label: "Portrait Frames" },
   { id: "media", label: "Extra Photos & Videos" },
   { id: "plushies", label: "Plush Horses" },
+  { id: "gift-cards", label: "Gift Cards" },
 ];
 
 // $1.99 Memorial Note: a signed tribute note kept in the horse's Memorial Notes keepsake section.
@@ -310,3 +311,12 @@ export function photoPack(packId) {
 export function formatPrice(cents) {
   return `$${(cents / 100).toFixed(2)}`;
 }
+
+// $9.99 "Gift a Place in the Barn" e-gift card, emailed to a friend.
+export const GIFT_CARD = {
+  id: "gift-card-place",
+  category: "gift-cards",
+  name: "Gift a Place in the Barn",
+  priceCents: 999,
+  blurb: "Email a heartfelt gift card inviting a friend to create a memorial for their horse in the barn, paddock, or pasture — with $9.99 in credit toward custom portrait frames, extra photos, ribbons, plushies, or keepsakes.",
+};

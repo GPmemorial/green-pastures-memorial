@@ -280,11 +280,50 @@
             <label id="note-message-field" hidden>Your memorial note
               <textarea name="noteMessage" maxlength="500" rows="5" placeholder="Share a favorite memory, or a few loving words…"></textarea>
             </label>
+            <p class="gift-credit-applied" id="gift-credit-applied" hidden></p>
             <p class="form-error" id="shop-error" hidden></p>
             <button type="submit" class="solid-btn wide">Place this gift</button>
             <button type="button" class="ghost-btn wide" id="shop-back">Back to the shop</button>
           </form>
           <div id="shop-video-upload" class="memory-video-block" hidden></div>
+
+          <form id="gift-card-form" class="gift-card-form" hidden novalidate>
+            <div class="checkout-art" id="gift-card-form-art" aria-hidden="true"></div>
+            <h3>Gift a Place in the Barn</h3>
+            <p class="meta">$9.99 &middot; e-gift card emailed to your friend</p>
+            <label>Recipient&rsquo;s Name
+              <input name="recipientName" maxlength="60" autocomplete="off" required />
+            </label>
+            <label>Recipient&rsquo;s Email
+              <input name="recipientEmail" type="email" maxlength="120" autocomplete="off" required />
+            </label>
+            <label>From (Your Name)
+              <input name="senderName" maxlength="60" autocomplete="off" required />
+            </label>
+            <label>Personal Sympathy Note <span class="optional-tag">(optional)</span>
+              <textarea name="message" maxlength="500" rows="4" placeholder="Thinking of you and your sweet horse..."></textarea>
+            </label>
+            <p class="form-error" id="gift-card-error" hidden></p>
+            <button type="submit" class="solid-btn wide">Send Gift Card &middot; $9.99</button>
+            <button type="button" class="ghost-btn wide" id="gift-card-back">Back to the shop</button>
+          </form>
+          <div id="gift-card-confirm" class="gift-card-confirm" hidden>
+            <div class="gift-card-confirm-art" id="gift-card-confirm-art" aria-hidden="true"></div>
+            <p class="gift-card-eyebrow">Green Pastures Memorial</p>
+            <h3>E-Gift Card Ready</h3>
+            <p class="gift-card-to">For <strong id="gift-card-confirm-name"></strong><br /><span id="gift-card-confirm-email"></span></p>
+            <div class="gift-card-code-box">
+              <span>Gift card code</span>
+              <strong id="gift-card-confirm-code"></strong>
+              <em>$9.99 Barn Keepsake Credit</em>
+            </div>
+            <blockquote class="gift-card-note" id="gift-card-confirm-note" hidden></blockquote>
+            <p class="gift-card-link-row"><a id="gift-card-confirm-link" href="#" target="_blank" rel="noopener"></a></p>
+            <p class="gift-card-email-status" id="gift-card-email-status"></p>
+            <button type="button" class="solid-btn wide" id="gift-card-copy">Copy Gift Link &amp; Note</button>
+            <a class="ghost-btn wide gift-card-mailto" id="gift-card-mailto" href="#">Open in Email App</a>
+            <button type="button" class="ghost-btn wide" id="gift-card-done">Back to the shop</button>
+          </div>
         </div>
       </div>
 
@@ -435,6 +474,28 @@
             <p class="form-ok" id="report-ok" hidden>Thank you. This has been noted for review.</p>
             <button type="submit" class="solid-btn wide">Send report</button>
           </form>
+        </div>
+      </div>
+
+
+      <div class="modal gift-recipient-modal" id="gift-recipient-modal" hidden>
+        <div class="modal-card gift-recipient-card" role="dialog" aria-modal="true" aria-labelledby="gift-recipient-title">
+          <button type="button" class="icon-btn gift-recipient-close" id="gift-recipient-close" aria-label="Close gift card">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg>
+          </button>
+          <div class="gift-recipient-art" id="gift-recipient-art" aria-hidden="true"></div>
+          <p class="gift-card-eyebrow">A gift from <span id="gift-recipient-sender"></span></p>
+          <h2 id="gift-recipient-title">Dear <span id="gift-recipient-name"></span>,</h2>
+          <p class="gift-recipient-intro">You have been given a place in Green Pastures Memorial, a peaceful barn, paddock, and pasture where a beloved horse can be remembered.</p>
+          <blockquote class="gift-card-note" id="gift-recipient-message" hidden></blockquote>
+          <p class="gift-recipient-sign">&mdash; <span id="gift-recipient-sender2"></span></p>
+          <div class="gift-card-code-box">
+            <em id="gift-recipient-credit">$9.99 Barn Keepsake Credit</em>
+            <strong id="gift-recipient-code"></strong>
+          </div>
+          <p class="gift-recipient-status" id="gift-recipient-status" hidden></p>
+          <button type="button" class="solid-btn wide" id="gift-recipient-place">Give My Horse a Place</button>
+          <button type="button" class="ghost-btn wide" id="gift-recipient-walk">Walk the Barn</button>
         </div>
       </div>
 

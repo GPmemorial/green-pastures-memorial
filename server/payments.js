@@ -1,6 +1,7 @@
 import Stripe from "stripe";
 import { get, run } from "./sql.js";
 import { addVideoSlot, applyFrameUpgrade, getMemorial, id, nowIso } from "./db.js";
+import { fulfillGiftCardWebhook } from "./giftCards.js";
 import { MAX_EXTRA_PHOTOS, frameItem, isValidFrameColor, memorialNoteItem, memoryVideoItem, photoPack, shopItem } from "../shared/shop.js";
 
 const stripeSecret = process.env.STRIPE_SECRET_KEY || "";
@@ -218,7 +219,9 @@ export async function handleStripeWebhook(req) {
     event.type === "checkout.session.async_payment_succeeded"
   ) {
     const session = event.data.object;
-    if (session.payment_status === "paid") {
+    if (session.metadata?.kind === "gift_card") {
+      await fulfillGiftCardWebhook(session);
+    } else if (session.payment_status === "paid") {
       await fulfillSession(session.id);
     }
   }

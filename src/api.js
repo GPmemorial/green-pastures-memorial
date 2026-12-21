@@ -118,12 +118,12 @@ export async function uploadExtraPhoto(id, file, caption = "") {
   return result.memorial;
 }
 
-export async function purchaseGift(id, itemId, gifterName, frameColor = null, noteMessage = null) {
+export async function purchaseGift(id, itemId, gifterName, frameColor = null, noteMessage = null, giftCardCode = null) {
   return parse(
     await fetch(`/api/memorials/${id}/gifts`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ itemId, gifterName, ...(frameColor ? { frameColor } : {}), ...(noteMessage ? { noteMessage } : {}) }),
+      body: JSON.stringify({ itemId, gifterName, ...(frameColor ? { frameColor } : {}), ...(noteMessage ? { noteMessage } : {}), ...(giftCardCode ? { giftCardCode } : {}) }),
     })
   );
 }
@@ -136,4 +136,22 @@ export async function sendReport(payload) {
       body: JSON.stringify(payload),
     })
   );
+}
+
+export async function checkoutGiftCard(payload) {
+  return parse(
+    await fetch("/api/gift-cards/checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    })
+  );
+}
+
+export async function fetchGiftCard(code) {
+  return parse(await fetch("/api/gift-cards/" + encodeURIComponent(code)));
+}
+
+export async function checkGiftCard(code) {
+  return parse(await fetch("/api/gift-cards/" + encodeURIComponent(code) + "/redeem", { method: "POST" }));
 }

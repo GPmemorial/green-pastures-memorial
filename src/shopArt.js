@@ -529,6 +529,41 @@ export function memorialNoteArt() {
   '</svg>';
 }
 
+
+// $9.99 "Gift a Place in the Barn" e-gift card: ivory & antique gold card in an envelope, brass horseshoe wax seal, ribbon.
+export function giftCardArt() {
+  const k = "gc" + (uid += 1);
+  return '<svg class="shop-art" viewBox="0 0 160 160" aria-hidden="true" focusable="false">' + defs(k) + shadow +
+  '<defs><linearGradient id="' + k + 'ivory" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffdf8"/><stop offset="1" stop-color="#f3e7cf"/></linearGradient>' +
+  '<linearGradient id="' + k + 'env" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8efdc"/><stop offset="1" stop-color="#e9d9b8"/></linearGradient>' +
+  '<linearGradient id="' + k + 'rib" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a1f22"/><stop offset=".5" stop-color="#a8322f"/><stop offset="1" stop-color="#6e1b1e"/></linearGradient>' +
+  '<radialGradient id="' + k + 'wax" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#f1d58a"/><stop offset=".5" stop-color="#c9a24e"/><stop offset="1" stop-color="#8a6526"/></radialGradient></defs>' +
+  // envelope behind
+  '<g transform="rotate(-6 80 92)"><rect x="22" y="58" width="116" height="74" rx="5" fill="url(#' + k + 'env)" stroke="#d3bd90"/>' +
+  '<path d="M22 63 L80 104 L138 63" fill="none" stroke="#d3bd90" stroke-width="1.2"/></g>' +
+  // ivory gift card
+  '<g transform="rotate(4 84 76)"><rect x="34" y="26" width="98" height="92" rx="6" fill="url(#' + k + 'ivory)" stroke="url(#' + k + 'brass)" stroke-width="1.8"/>' +
+  '<rect x="40" y="32" width="86" height="80" rx="4" fill="none" stroke="url(#' + k + 'brass)" stroke-width=".8"/>' +
+  [[40, 32], [126, 32], [40, 112], [126, 112]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="1.8" fill="url(#' + k + 'brass)"/>').join("") +
+  '<text x="83" y="52" text-anchor="middle" font-family="Georgia, serif" font-size="8.5" letter-spacing="1.6" fill="#8a6526">GIFT CARD</text>' +
+  '<path d="M58 58 H108" stroke="url(#' + k + 'brass)" stroke-width=".8"/>' +
+  '<text x="83" y="76" text-anchor="middle" font-family="Georgia, serif" font-size="17" fill="#5a3b24">$9.99</text>' +
+  '<text x="83" y="89" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="7.5" fill="#7a6248">A Place in the Barn</text>' +
+  '</g>' +
+  // ribbon across the envelope front
+  '<path d="M18 112 H142 V126 H18 Z" fill="url(#' + k + 'rib)"/>' +
+  '<path d="M18 112 H142" stroke="#e6c97e" stroke-width=".8" opacity=".7"/><path d="M18 126 H142" stroke="#e6c97e" stroke-width=".8" opacity=".7"/>' +
+  // envelope front pocket sides
+  '<path d="M22 132 L22 96 L62 124 Z" fill="#f1e3c6" opacity=".0"/>' +
+  // brass horseshoe wax seal
+  '<circle cx="80" cy="119" r="17" fill="url(#' + k + 'wax)" stroke="#7a5a20" stroke-width=".8"/>' +
+  '<circle cx="80" cy="119" r="13.5" fill="none" stroke="#f6e3a8" stroke-width=".9" opacity=".8"/>' +
+  '<path d="M72.5 128 V119.5 A7.5 7.5 0 0 1 87.5 119.5 V128" fill="none" stroke="#fff4cf" stroke-width="3.2" stroke-linecap="round"/>' +
+  '<path d="M72.5 128 V119.5 A7.5 7.5 0 0 1 87.5 119.5 V128" fill="none" stroke="#7a5a20" stroke-width=".6" stroke-linecap="round" opacity=".5"/>' +
+  [[74.3, 122.5], [73.6, 126], [85.7, 122.5], [86.4, 126], [76.2, 115.2], [83.8, 115.2]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r=".7" fill="#7a5a20" opacity=".7"/>').join("") +
+  '</svg>';
+}
+
 const ART = {
   "western-saddle": westernSaddle,
   "cowboy-hat": cowboyHat,
@@ -560,6 +595,7 @@ const ART = {
 
 export function shopArt(itemId) {
   if (itemId === "memorial-note") return memorialNoteArt();
+  if (itemId === "gift-card-place") return giftCardArt();
   const k = "sa" + (uid += 1);
   const draw = ART[itemId] || (PLUSH[itemId] ? (kk) => plush(kk, itemId) : null);
   if (!draw) return "";

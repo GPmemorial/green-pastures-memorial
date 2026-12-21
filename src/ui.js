@@ -8,6 +8,9 @@ import {
   confirmCheckout,
   purchaseGift,
   purchasePhotoPack,
+  checkoutGiftCard,
+  fetchGiftCard,
+  checkGiftCard,
   uploadExtraPhoto,
   uploadMemoryVideo,
   removeMemorial,
@@ -19,7 +22,7 @@ import {
 } from "./api.js";
 import { doorStyleLabel } from "./scene/world.js";
 import { loadImage, portraitDataUrl } from "./portraits.js";
-import { FRAME_SWATCHES, MEMORIAL_NOTE, formatPrice, frameItem, isHangingItem, isRibbonItem, memorialNoteItem, photoPack, plushItem, shopItem } from "../shared/shop.js";
+import { FRAME_SWATCHES, MEMORIAL_NOTE, formatPrice, frameItem, isHangingItem, isRibbonItem, memorialNoteItem, photoPack, plushItem, shopItem, GIFT_CARD } from "../shared/shop.js";
 import { shopArt } from "./shopArt.js";
 
 const $ = (id) => document.getElementById(id);
@@ -938,6 +941,248 @@ export function createUI({ world }) {
   }
 
 
+
+  // ---- $9.99 "Gift a Place in the Barn" e-gift cards -------------------------
+  const GIFT_CREDIT_KEY = "gp_gift_card_credit";
+
+  function readGiftCredit() {
+    try {
+      const value = JSON.parse(localStorage.getItem(GIFT_CREDIT_KEY) || "null");
+      return value && value.code ? value : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function writeGiftCredit(value) {
+    try {
+      if (value) localStorage.setItem(GIFT_CREDIT_KEY, JSON.stringify(value));
+      else localStorage.removeItem(GIFT_CREDIT_KEY);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function money(cents) {
+    return "$" + (Number(cents || 0) / 100).toFixed(2);
+  }
+
+  function giftCardShareText(card, url) {
+    const lines = [
+      "Dear " + card.recipientName + ",",
+      "",
+      "I'm thinking of you and your sweet horse. I'd love to give you a place in Green Pastures Memorial, where you can create a memorial for your horse in the barn, paddock, or pasture.",
+    ];
+    if (card.message) lines.push("", '"' + card.message + '"');
+    lines.push(
+      "",
+      "Your gift card includes " + money(card.amountCents) + " in credit toward custom portrait frames, extra photos, ribbons, plushies, or keepsakes.",
+      "",
+      "Open your gift card: " + url,
+      "Gift card code: " + card.code,
+      "",
+      "With love,",
+      card.senderName
+    );
+    return lines.join("\n");
+  }
+
+  function hideGiftCardPanels() {
+    $("gift-card-form").hidden = true;
+    $("gift-card-confirm").hidden = true;
+  }
+
+  function giftCardShopCard() {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "shop-card boutique-card gift-card-shop-card";
+    card.innerHTML = '<span class="boutique-art">' + shopArt(GIFT_CARD.id) + '</span><span class="boutique-copy"><strong></strong><span></span><em></em></span>';
+    card.querySelector("strong").textContent = "$9.99 \u2014 " + GIFT_CARD.name;
+    card.querySelector(".boutique-copy > span").textContent = GIFT_CARD.blurb;
+    card.querySelector("em").textContent = formatPrice(GIFT_CARD.priceCents) + " \u00b7 e-gift card";
+    card.addEventListener("click", () => openGiftCardForm());
+    return card;
+  }
+
+  function openGiftCardForm() {
+    state.checkoutItem = null;
+    $("shop-grid").hidden = true;
+    $("shop-tabs").hidden = true;
+    $("shop-checkout").hidden = true;
+    $("shop-video-upload").hidden = true;
+    $("gift-card-confirm").hidden = true;
+    const form = $("gift-card-form");
+    form.hidden = false;
+    $("gift-card-form-art").innerHTML = shopArt(GIFT_CARD.id);
+    $("gift-card-error").hidden = true;
+    form.querySelector("button[type=submit]").textContent = state.shop?.preview === false
+      ? "Pay with Stripe \u00b7 $9.99"
+      : "Send Gift Card \u00b7 $9.99";
+    $("shop-modal").querySelector(".modal-card").scrollTop = 0;
+  }
+
+  function backToShopFromGiftCard() {
+    hideGiftCardPanels();
+    $("shop-grid").hidden = false;
+    $("shop-tabs").hidden = false;
+  }
+
+  function showGiftCardConfirm(result) {
+    const card = result.giftCard;
+    const url = result.giftUrl || location.origin + "/#gift=" + card.code;
+    state.giftCardResult = { card, url };
+    $("shop-grid").hidden = true;
+    $("shop-tabs").hidden = true;
+    $("shop-checkout").hidden = true;
+    $("gift-card-form").hidden = true;
+    const box = $("gift-card-confirm");
+    box.hidden = false;
+    $("gift-card-confirm-art").innerHTML = shopArt(GIFT_CARD.id);
+    $("gift-card-confirm-name").textContent = card.recipientName;
+    $("gift-card-confirm-email").textContent = card.recipientEmail || "";
+    $("gift-card-confirm-code").textContent = card.code;
+    const note = $("gift-card-confirm-note");
+    note.hidden = !card.message;
+    note.textContent = card.message ? "\u201c" + card.message + "\u201d" : "";
+    const link = $("gift-card-confirm-link");
+    link.href = url;
+    link.textContent = url;
+    const status = $("gift-card-email-status");
+    if (result.emailSent) {
+      status.textContent = "Your gift card has been emailed to " + (card.recipientEmail || "the recipient") + ".";
+    } else if (result.emailConfigured) {
+      status.textContent = "The email could not be sent automatically just now. Use the buttons below to send it yourself.";
+    } else {
+      status.textContent = "Automatic email is in preview mode until live email is connected. Copy the gift link and note, or open it in your email app to send it yourself.";
+    }
+    const subject = "A Place in Green Pastures Memorial for Your Horse";
+    $("gift-card-mailto").href = "mailto:" + encodeURIComponent(card.recipientEmail || "") + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(giftCardShareText(card, url));
+    $("gift-card-copy").textContent = "Copy Gift Link & Note";
+    $("shop-modal").querySelector(".modal-card").scrollTop = 0;
+  }
+
+  async function syncGiftCreditLine() {
+    const line = $("gift-credit-applied");
+    if (!line) return;
+    const credit = readGiftCredit();
+    if (!credit) {
+      line.hidden = true;
+      return;
+    }
+    try {
+      const result = await checkGiftCard(credit.code);
+      if (!result.usable) {
+        writeGiftCredit(null);
+        line.hidden = true;
+        return;
+      }
+      writeGiftCredit({ code: result.giftCard.code, remainingCents: result.giftCard.remainingCents });
+      line.hidden = false;
+      line.textContent = money(result.giftCard.remainingCents) + " Gift Credit Applied \u00b7 " + result.giftCard.code;
+    } catch {
+      line.hidden = true;
+    }
+  }
+
+  function bindGiftCards() {
+    $("gift-card-back").addEventListener("click", backToShopFromGiftCard);
+    $("gift-card-done").addEventListener("click", backToShopFromGiftCard);
+    $("gift-card-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const payload = {
+        recipientName: form.recipientName.value.trim(),
+        recipientEmail: form.recipientEmail.value.trim(),
+        senderName: form.senderName.value.trim(),
+        message: form.message.value.trim(),
+      };
+      const err = $("gift-card-error");
+      const fail = (text) => {
+        err.hidden = false;
+        err.textContent = text;
+      };
+      err.hidden = true;
+      if (!payload.recipientName) return fail("Please enter the recipient's name.");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.recipientEmail)) return fail("Please enter a valid email address for the recipient.");
+      if (!payload.senderName) return fail("Please enter your name.");
+      const submit = form.querySelector("button[type=submit]");
+      submit.disabled = true;
+      try {
+        const result = await checkoutGiftCard(payload);
+        if (result.checkoutUrl) {
+          window.location.href = result.checkoutUrl;
+          return;
+        }
+        form.reset();
+        showGiftCardConfirm(result);
+      } catch (e) {
+        fail(e.message);
+      } finally {
+        submit.disabled = false;
+      }
+    });
+    $("gift-card-copy").addEventListener("click", async () => {
+      const saved = state.giftCardResult;
+      if (!saved) return;
+      const text = giftCardShareText(saved.card, saved.url);
+      try {
+        await navigator.clipboard.writeText(text);
+        $("gift-card-copy").textContent = "Copied!";
+      } catch {
+        toast("Copy this link: " + saved.url);
+      }
+    });
+
+    const closeRecipient = () => {
+      $("gift-recipient-modal").hidden = true;
+      if (/^#gift=/.test(location.hash)) history.replaceState(null, "", location.pathname);
+    };
+    $("gift-recipient-close").addEventListener("click", closeRecipient);
+    $("gift-recipient-walk").addEventListener("click", closeRecipient);
+    $("gift-recipient-modal").addEventListener("click", (event) => {
+      if (event.target === $("gift-recipient-modal")) closeRecipient();
+    });
+    $("gift-recipient-place").addEventListener("click", () => {
+      const card = state.recipientGiftCard;
+      if (card && card.status === "active" && card.remainingCents > 0) {
+        writeGiftCredit({ code: card.code, remainingCents: card.remainingCents });
+      }
+      closeRecipient();
+      openAdd();
+    });
+  }
+
+  async function showGiftCardReturn(result) {
+    await openShop(null);
+    showGiftCardConfirm(result);
+  }
+
+  async function openGiftRecipient(code) {
+    $("welcome-modal").hidden = true;
+    const modal = $("gift-recipient-modal");
+    $("gift-recipient-art").innerHTML = shopArt(GIFT_CARD.id);
+    try {
+      const { giftCard } = await fetchGiftCard(code);
+      state.recipientGiftCard = giftCard;
+      $("gift-recipient-sender").textContent = giftCard.senderName;
+      $("gift-recipient-sender2").textContent = giftCard.senderName;
+      $("gift-recipient-name").textContent = giftCard.recipientName;
+      const msg = $("gift-recipient-message");
+      msg.hidden = !giftCard.message;
+      msg.textContent = giftCard.message ? "\u201c" + giftCard.message + "\u201d" : "";
+      const usable = giftCard.status === "active" && giftCard.remainingCents > 0;
+      $("gift-recipient-credit").textContent = money(usable ? giftCard.remainingCents : giftCard.amountCents) + " Barn Keepsake Credit";
+      $("gift-recipient-code").textContent = giftCard.code;
+      const status = $("gift-recipient-status");
+      status.hidden = usable;
+      status.textContent = usable ? "" : "This gift card's keepsake credit has already been used. You are still warmly invited to give your horse a place.";
+      modal.hidden = false;
+    } catch (e) {
+      state.recipientGiftCard = null;
+      toast(e.message || "That gift card could not be found.");
+    }
+  }
+
   // Gentle keepsake invitation after 10 seconds of reading a horse's memorial.
   const PROMPT_DELAY_MS = 10000;
   const promptState = { timer: null, horseId: null, done: false };
@@ -1027,6 +1272,7 @@ export function createUI({ world }) {
     state.checkoutItem = null;
     $("shop-checkout").hidden = true;
     $("shop-video-upload").hidden = true;
+    hideGiftCardPanels();
     $("shop-grid").hidden = false;
     $("shop-tabs").hidden = false;
     $("shop-modal").hidden = false;
@@ -1049,6 +1295,8 @@ export function createUI({ world }) {
     $("shop-grid").hidden = true;
     $("shop-tabs").hidden = true;
     $("shop-video-upload").hidden = true;
+    hideGiftCardPanels();
+    syncGiftCreditLine();
     $("shop-checkout").hidden = false;
     $("checkout-art").innerHTML = shopArt(item.id);
     $("checkout-item").textContent = isNote && state.current?.horseName ? `${item.name} for ${state.current.horseName}` : item.name;
@@ -1151,6 +1399,8 @@ export function createUI({ world }) {
       state.checkoutFrameColor = item.customColor ? chosen : null;
       $("shop-grid").hidden = true;
       $("shop-tabs").hidden = true;
+      hideGiftCardPanels();
+      syncGiftCreditLine();
       $("shop-checkout").hidden = false;
       $("checkout-art").innerHTML = shopArt(item.id);
       $("note-message-field").hidden = true;
@@ -1216,6 +1466,21 @@ export function createUI({ world }) {
       videoBox.className = "memory-video-block";
       grid.append(videoBox);
       renderVideoBlock(videoBox, state.current, { errorEl: $("shop-error") });
+      return;
+    }
+    if (state.shopCategory === "gift-cards") {
+      const note = document.createElement("p");
+      note.className = "note-copy";
+      note.textContent = "Send a friend a heartfelt e-gift card inviting them to give their horse a place in Green Pastures Memorial.";
+      grid.append(note);
+      grid.append(giftCardShopCard());
+      const credit = readGiftCredit();
+      if (credit) {
+        const have = document.createElement("p");
+        have.className = "note-copy gift-credit-have";
+        have.textContent = "You have a gift card saved (" + credit.code + "). Its keepsake credit is applied automatically when you place a shop gift.";
+        grid.append(have);
+      }
       return;
     }
     if (state.shopCategory === "plushies") {
@@ -1338,6 +1603,7 @@ export function createUI({ world }) {
   });
   syncSavedCount();
   bindKeepsakePrompt();
+  bindGiftCards();
   $("btn-add").addEventListener("click", () => openAdd());
   $("horse-search").addEventListener("input", (event) => renderDirectory(event.target.value));
 
@@ -1524,6 +1790,7 @@ export function createUI({ world }) {
   });
 
   $("shop-back").addEventListener("click", () => {
+    hideGiftCardPanels();
     $("shop-checkout").hidden = true;
     $("shop-video-upload").hidden = true;
     $("shop-grid").hidden = false;
@@ -1580,8 +1847,16 @@ export function createUI({ world }) {
         state.checkoutItem.id,
         event.currentTarget.gifterName.value,
         frameItem(state.checkoutItem.id)?.customColor ? state.checkoutFrameColor : null,
-        noteMessage
+        noteMessage,
+        !$("gift-credit-applied").hidden ? readGiftCredit()?.code || null : null
       );
+      let creditNote = "";
+      if (checkout.giftCreditAppliedCents) {
+        const left = Number(checkout.giftCard?.remainingCents || 0);
+        if (left > 0) writeGiftCredit({ code: checkout.giftCard.code, remainingCents: left });
+        else writeGiftCredit(null);
+        creditNote = " " + money(checkout.giftCreditAppliedCents) + " of your gift card credit was used" + (left > 0 ? " (" + money(left) + " left)." : ".");
+      }
       if (checkout.checkoutUrl) {
         window.location.href = checkout.checkoutUrl;
         return;
@@ -1596,13 +1871,13 @@ export function createUI({ world }) {
       await renderMemorial(updated);
       if (boughtVideo) {
         showVideoUploadInShop(updated);
-        toast("Memory Video added. Now choose the clip to upload.");
+        toast("Memory Video added. Now choose the clip to upload." + creditNote);
         return;
       }
       $("shop-modal").hidden = true;
       if (boughtNote) {
         $("memorial-notes")?.scrollIntoView({ behavior: "smooth", block: "start" });
-        toast("Your memorial note has been placed with love.");
+        toast("Your memorial note has been placed with love." + creditNote);
         return;
       }
       toast(
@@ -1615,7 +1890,7 @@ export function createUI({ world }) {
           : isHangingItem(state.checkoutItem.id)
             ? "Your gift is now hanging beside their portrait."
             : "Your gift is now beside their place."
-      );
+      ) + creditNote;
     } catch (err) {
       $("shop-error").hidden = false;
       $("shop-error").textContent = err.message;
@@ -1765,6 +2040,10 @@ export function createUI({ world }) {
     },
     async finishCheckout(sessionId) {
       const result = await confirmCheckout(sessionId);
+      if (result.kind === "gift_card") {
+        await showGiftCardReturn(result);
+        return true;
+      }
       await refreshList();
       const restored = this.restoreCreatedCheckout();
       if (!restored && result.memorial) await openMemorial(result.memorial.id, { walk: true });
@@ -1777,6 +2056,7 @@ export function createUI({ world }) {
       if (result.memorial?.gifts?.some?.((g) => g.itemId === "memory-video") && videoSlotsOpen(result.memorial) > 0 && result.memorial) {
         await openPhotoModal(result.memorial);
       }
+      return true;
     },
     async unsubscribe(id, token) {
       await unsubscribeMemorial(id, token);
@@ -1796,5 +2076,8 @@ export function createUI({ world }) {
       }, wait);
     },
     maybeShowWelcome,
+    openGiftRecipient,
+    showGiftCardConfirm,
+    showGiftCardReturn,
   };
 }

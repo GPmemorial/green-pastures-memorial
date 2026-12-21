@@ -35,6 +35,17 @@ import {
   stripeEnabled,
 } from "./payments.js";
 import {
+  applyGiftCardCredit,
+  createGiftCard,
+  createGiftCardCheckout,
+  emailConfigured,
+  fulfillGiftCardSession,
+  getGiftCardByCode,
+  giftLink,
+  publicGiftCard,
+  sendGiftCardEmail,
+} from "./giftCards.js";
+import {
   shopItem,
   photoPack,
   SHOP_CATEGORIES,
@@ -297,6 +308,23 @@ app.get("/api/checkout/session/:id", async (req, res) => {
     res.status(503).json({ error: "Stripe is not connected." });
     return;
   }
+  const giftCardResult = await fulfillGiftCardSession(req, clean(req.params.id, 120));
+  if (giftCardResult) {
+    if (!giftCardResult.paid) {
+      res.status(402).json({ error: "That payment is not complete yet." });
+      return;
+    }
+    const card = giftCardResult.giftCard;
+    res.json({
+      paid: true,
+      kind: "gift_card",
+      giftCard: { ...publicGiftCard(card), recipientEmail: card.recipient_email },
+      giftUrl: giftLink(req, card.code),
+      emailSent: Boolean(Number(card.email_sent)),
+      emailConfigured: emailConfigured(),
+    });
+    return;
+  }
   const result = await fulfillSession(clean(req.params.id, 120));
   if (!result.paid) {
     res.status(402).json({ error: "That payment is not complete yet." });
@@ -407,7 +435,16 @@ app.post("/api/memorials/:id/gifts", async (req, res) => {
       return;
     }
   }
-  if (stripeEnabled()) {
+  const giftCardCode = clean(req.body.giftCardCode, 20);
+  let credit = { covered: 0, card: null };
+  if (giftCardCode) {
+    const card = await getGiftCardByCode(giftCardCode);
+    if (!card || card.status !== "active" || Number(card.remaining_cents) <= 0) {
+      res.status(400).json({ error: "That gift card has no credit left to apply." });
+      return;
+    }
+  }
+  if (stripeEnabled() && !giftCardCode) {
     const session = await createCheckoutSession(req, {
       memorial,
       kind: "gift",
@@ -419,6 +456,7 @@ app.post("/api/memorials/:id/gifts", async (req, res) => {
     res.status(201).json({ preview: false, checkoutUrl: session.url });
     return;
   }
+  if (giftCardCode) credit = await applyGiftCardCredit(giftCardCode, item.priceCents);
   if (isNote) {
     await run(
       `INSERT INTO memorial_notes (id, horse_id, author_name, message, created_at) VALUES (?, ?, ?, ?, ?)`,
@@ -436,9 +474,66 @@ app.post("/api/memorials/:id/gifts", async (req, res) => {
   res.status(201).json({
     preview: true,
     memorial: await getMemorial(memorial.id),
+    ...(giftCardCode ? { giftCreditAppliedCents: credit.covered, giftCard: publicGiftCard(credit.card) } : {}),
   });
 });
 
+
+
+// ---- $9.99 "Gift a Place in the Barn" e-gift cards ------------------------
+app.post("/api/gift-cards/checkout", async (req, res) => {
+  const recipientName = clean(req.body?.recipientName, 60);
+  const recipientEmail = clean(req.body?.recipientEmail, 120).toLowerCase();
+  const senderName = clean(req.body?.senderName, 60);
+  const message = cleanMultiline(req.body?.message, 500);
+  if (!recipientName) {
+    res.status(400).json({ error: "Please enter the recipient's name." });
+    return;
+  }
+  if (!recipientEmail || !validEmail(recipientEmail)) {
+    res.status(400).json({ error: "Please enter a valid email address for the recipient." });
+    return;
+  }
+  if (!senderName) {
+    res.status(400).json({ error: "Please enter your name." });
+    return;
+  }
+  if (stripeEnabled()) {
+    const pending = await createGiftCard({ recipientName, recipientEmail, senderName, message, status: "pending" });
+    const session = await createGiftCardCheckout(req, pending);
+    res.status(201).json({ preview: false, checkoutUrl: session.url });
+    return;
+  }
+  let card = await createGiftCard({ recipientName, recipientEmail, senderName, message, status: "active" });
+  const emailSent = await sendGiftCardEmail(req, card);
+  if (emailSent) card = await getGiftCardByCode(card.code);
+  res.status(201).json({
+    preview: true,
+    giftCard: { ...publicGiftCard(card), recipientEmail: card.recipient_email },
+    giftUrl: giftLink(req, card.code),
+    emailSent,
+    emailConfigured: emailConfigured(),
+  });
+});
+
+app.get("/api/gift-cards/:code", async (req, res) => {
+  const card = await getGiftCardByCode(req.params.code);
+  if (!card || card.status === "pending") {
+    res.status(404).json({ error: "That gift card could not be found." });
+    return;
+  }
+  res.json({ giftCard: publicGiftCard(card) });
+});
+
+// Check a gift card code before applying its credit at shop checkout.
+app.post("/api/gift-cards/:code/redeem", async (req, res) => {
+  const card = await getGiftCardByCode(req.params.code);
+  if (!card || card.status === "pending") {
+    res.status(404).json({ error: "That gift card could not be found." });
+    return;
+  }
+  res.json({ giftCard: publicGiftCard(card), usable: card.status === "active" && Number(card.remaining_cents) > 0 });
+});
 
 // ---- Memory Video add-on -------------------------------------------------
 const videoUpload = multer({

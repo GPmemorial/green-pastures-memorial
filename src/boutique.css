@@ -399,3 +399,68 @@ button.boutique-card:focus-visible {
 #memorial-body .memorial-bottom-actions .memorial-note-btn { margin: 0 0 12px; }
 #memorial-body .memorial-bottom-actions #photo-slot-note { margin: 4px 0 8px; }
 #memorial-body .memorial-bottom-actions #add-more-photos { margin: 0; }
+
+/* ---- $9.99 Gift a Place in the Barn e-gift card ---- */
+.boutique-shop .shop-grid > .gift-card-shop-card { grid-column: 1 / -1; width: min(360px, 100%); justify-self: center; }
+.gift-card-form { display: grid; gap: 12px; }
+.gift-card-form[hidden], .gift-card-confirm[hidden], .gift-recipient-modal[hidden], .gift-credit-applied[hidden] { display: none !important; }
+.gift-card-form h3, .gift-card-confirm h3 { margin: 0; text-align: center; font-family: Georgia, "Times New Roman", serif; color: #4a3220; font-size: 22px; }
+.gift-card-form .meta { margin: -6px 0 2px; text-align: center; }
+.gift-card-form label { display: grid; gap: 6px; font-weight: 700; color: #5a3b24; font-size: 14px; }
+.gift-card-form input, .gift-card-form textarea {
+  width: 100%; box-sizing: border-box; font: inherit; font-weight: 400; color: #3e2a1a;
+  padding: 11px 12px; border-radius: 10px; border: 1px solid rgba(184, 146, 74, 0.55); background: #fffdf8;
+}
+.gift-card-form textarea { resize: vertical; min-height: 92px; }
+.gift-card-form input:focus, .gift-card-form textarea:focus { outline: 2px solid rgba(201, 162, 78, 0.6); outline-offset: 1px; }
+.optional-tag { font-weight: 400; color: #8a7458; font-size: 13px; }
+.gift-credit-applied {
+  margin: 0; padding: 9px 12px; border-radius: 10px; text-align: center; font-weight: 700; font-size: 14px;
+  color: #6b4d1c; background: linear-gradient(180deg, #fdf6e3, #f6ead0); border: 1px solid rgba(184, 146, 74, 0.6);
+}
+.gift-card-confirm {
+  display: grid; gap: 12px; justify-items: stretch; padding: 18px 16px 16px; border-radius: 18px;
+  border: 1px solid rgba(184, 146, 74, 0.6);
+  background: linear-gradient(180deg, #fffdf8 0%, #fbf5e8 100%);
+  box-shadow: inset 0 0 0 4px #fffdf8, inset 0 0 0 5px rgba(184, 146, 74, 0.3), 0 10px 24px rgba(60, 38, 20, 0.08);
+}
+.gift-card-confirm-art, .gift-recipient-art { display: grid; place-items: center; }
+.gift-card-confirm-art .shop-art { width: 150px; height: 150px; }
+.gift-recipient-art .shop-art { width: 132px; height: 132px; }
+.gift-card-eyebrow { margin: 0; text-align: center; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: #a67f35; font-weight: 700; }
+.gift-card-to { margin: 0; text-align: center; color: #5a3b24; line-height: 1.45; overflow-wrap: anywhere; }
+.gift-card-code-box {
+  display: grid; gap: 3px; justify-items: center; padding: 12px; border-radius: 14px;
+  background: radial-gradient(90% 90% at 50% 20%, #fffaf0, #f6ecd8); border: 1px dashed rgba(166, 127, 53, 0.7);
+}
+.gift-card-code-box span { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #8a7458; }
+.gift-card-code-box strong { font-family: Georgia, serif; font-size: 24px; letter-spacing: .12em; color: #4a3220; }
+.gift-card-code-box em { font-style: normal; font-weight: 700; font-size: 13px; color: #8a6526; }
+.gift-card-note {
+  margin: 0; padding: 10px 14px; border-left: 3px solid #c9a24e; background: #fbf5e8; border-radius: 0 10px 10px 0;
+  font-family: Georgia, serif; font-style: italic; color: #5a3b24; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-line;
+}
+.gift-card-link-row { margin: 0; text-align: center; font-size: 13px; overflow-wrap: anywhere; }
+.gift-card-link-row a { color: #7a5a20; }
+.gift-card-email-status { margin: 0; text-align: center; font-size: 13px; line-height: 1.45; color: #7a6248; }
+.gift-card-mailto { display: block; text-align: center; text-decoration: none; box-sizing: border-box; }
+.gift-recipient-modal { z-index: 60; }
+.gift-recipient-card {
+  position: relative; box-sizing: border-box; width: min(420px, calc(100vw - 28px)); max-height: calc(100dvh - 28px); overflow: auto;
+  display: grid; gap: 12px; padding: 26px 22px 22px; border-radius: 20px;
+  border: 1px solid rgba(184, 146, 74, 0.65);
+  background: linear-gradient(180deg, #fffdf8 0%, #fbf4e4 100%);
+  box-shadow: inset 0 0 0 5px #fffdf8, inset 0 0 0 6px rgba(184, 146, 74, 0.35), 0 24px 60px rgba(30, 18, 8, 0.35);
+  text-align: center;
+}
+.gift-recipient-card > * { min-width: 0; max-width: 100%; }
+.gift-recipient-close { position: absolute; top: 12px; right: 12px; }
+.gift-recipient-card h2 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-weight: 600; font-size: clamp(22px, 6vw, 28px); color: #4a3220; overflow-wrap: anywhere; }
+.gift-recipient-intro { margin: 0; color: #5a3b24; line-height: 1.55; font-size: 15px; }
+.gift-recipient-card .gift-card-note { text-align: left; }
+.gift-recipient-sign { margin: -4px 0 0; text-align: right; font-family: Georgia, serif; font-style: italic; color: #7a5a20; overflow-wrap: anywhere; }
+.gift-recipient-status { margin: 0; font-size: 13px; color: #7a6248; }
+@media (max-width: 420px) {
+  .gift-recipient-card { padding: 24px 16px 18px; }
+  .gift-card-confirm { padding: 16px 12px 14px; }
+}
