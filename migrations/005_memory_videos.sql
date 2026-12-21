@@ -1,4 +1,4 @@
--- Memory Video add-on ($4.99): short phone clips stored with each memorial.
+-- Memory Video add-on ($3.99): short phone clips stored with each memorial.
 ALTER TABLE memorials ADD COLUMN IF NOT EXISTS video_limit INTEGER NOT NULL DEFAULT 0;
 CREATE TABLE IF NOT EXISTS memorial_videos (
   id TEXT PRIMARY KEY,

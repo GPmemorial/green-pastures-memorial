@@ -777,7 +777,7 @@ export function createUI({ world }) {
   function renderVideoBlock(container, memorial, { errorEl } = {}) {
     if (!container || !memorial) return;
     container.innerHTML = "";
-    const item = state.shop?.memoryVideo || { id: "memory-video", name: "Memory Video", priceCents: 499 };
+    const item = state.shop?.memoryVideo || { id: "memory-video", name: "Memory Video", priceCents: 399 };
     const open = videoSlotsOpen(memorial);
     const count = (memorial.videos || []).length;
     const head = document.createElement("h3");

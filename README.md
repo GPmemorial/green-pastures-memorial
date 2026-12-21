@@ -9,7 +9,7 @@ Inspired by the gentle walk-through feeling of [Light a Paw](https://lightapaw.c
 - Walk the barn and pasture on desktop or phone
 - Open a memorial to read the tribute, light a lantern, leave carrots, apples, or wildflowers, and sign the guestbook
 - Add a horse with no account: one main portrait is free, barn stall or paddock plaque, stall door style, and a free Golden Glow preview
-- Optionally unlock extra photos with a photo pack: +1 Extra Photo for $1.99, or a Memory Album Pack — up to 6 photos for $4.99, then browse them in the memorial gallery
+- Optionally unlock extra photos with a photo pack: +1 Extra Photo for $1.99, or a Memory Album Pack — up to 6 photos for $1.99, then browse them in the memorial gallery
 - Optionally leave a private email to receive a direct link back to that horse
 - Browse or search every horse, share a direct link, and report a memorial or guestbook note
 - Open the Tack & Tribute Shop from a memorial to buy paid gifts such as saddles, ribbons, treats, halters, a hanging treat ball, lead ropes, and a bale of hay. Halters, treat balls, and ropes hang on hooks around the horse's framed portrait.

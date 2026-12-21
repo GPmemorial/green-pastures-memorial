@@ -587,7 +587,7 @@ app.post(
       return;
     }
     if ((memorial.videos || []).length >= (memorial.videoLimit || 0)) {
-      res.status(409).json({ error: "Add a Memory Video ($4.99) before uploading a video." });
+      res.status(409).json({ error: "Add a Memory Video ($3.99) before uploading a video." });
       return;
     }
     const mimeType = sniffVideoType(req.file.buffer, req.file.mimetype, req.file.originalname);
