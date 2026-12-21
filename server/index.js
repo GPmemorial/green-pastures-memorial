@@ -27,6 +27,7 @@ import {
 } from "./db.js";
 import { runCleanSlateOnce } from "./cleanSlate.js";
 import { runHenryUpdateOnce } from "./henryUpdate.js";
+import { cronAuthorized, ensureMonthlyDigestSchema, handleUnsubscribe, runMonthlyDigest } from "./monthlyDigest.js";
 import { initStore, storageMode } from "./sql.js";
 import { deleteAsset, readAsset, saveAsset } from "./assets.js";
 import {
@@ -299,6 +300,35 @@ app.get("/api/memorials/:id", async (req, res) => {
   }
   res.json({ memorial });
 });
+
+// Monthly tribute summary emails for stall owners (called by a monthly scheduler).
+app.post("/api/cron/monthly-tributes", async (req, res) => {
+  const auth = cronAuthorized(req);
+  if (!auth.configured) {
+    res.status(503).json({ error: "Monthly tribute summaries are not configured yet (CRON_SECRET is not set)." });
+    return;
+  }
+  if (!auth.ok) {
+    res.status(401).json({ error: "Not authorized." });
+    return;
+  }
+  const dry = String(req.query.dryRun ?? req.body?.dryRun ?? "").toLowerCase();
+  const dryRun = ["1", "true", "yes"].includes(dry);
+  const month = req.query.month ?? req.body?.month;
+  try {
+    const result = await runMonthlyDigest({ monthKey: month ? String(month) : undefined, dryRun });
+    res.json(result);
+  } catch (error) {
+    if (Number(error?.status) === 400) {
+      res.status(400).json({ error: error.message });
+      return;
+    }
+    throw error;
+  }
+});
+
+// One-click unsubscribe from monthly tribute summaries.
+app.get("/api/email/unsubscribe", handleUnsubscribe);
 
 app.get("/api/shop", (_req, res) => {
   res.json({
@@ -979,6 +1009,7 @@ app.use((err, _req, res, _next) => {
 async function start() {
   await initStore();
   await initSchema();
+  await ensureMonthlyDigestSchema();
   // Practice/demo horses and gifts are no longer seeded; the barn starts clean.
   await runCleanSlateOnce();
   // Stall numbers: Henry = 1, Chase = 2, others by signup order (idempotent).
