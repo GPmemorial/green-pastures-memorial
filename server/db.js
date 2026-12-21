@@ -1,4 +1,5 @@
 import { FRAME_STYLES, MAX_MEMORY_VIDEOS, isValidFrameColor } from "../shared/shop.js";
+import { isCountryCode } from "../shared/countries.js";
 import { all, exec, get, run, usesPostgres } from "./sql.js";
 
 export const BARN_SLOTS = 16;
@@ -161,6 +162,10 @@ export async function initSchema() {
   // new horse signed up gets the next number in order.
   await ensureColumn("memorials", "stall_number", "stall_number INTEGER");
 
+  // Optional country (ISO 3166-1 alpha-2, '' = not shown) for the flag beside the nameplate
+  // (Postgres also covered by migrations/010_country_code.sql).
+  await ensureColumn("memorials", "country_code", "country_code TEXT NOT NULL DEFAULT ''");
+
   // $5.99 "Gift a Place in the Barn" e-gift cards (SQLite; Postgres uses migrations/007_gift_cards.sql).
   await exec(
     "CREATE TABLE IF NOT EXISTS gift_cards (" +
@@ -275,6 +280,7 @@ export async function serializeMemorial(row, { detail = false } = {}) {
     doorStyle: row.door_style,
     goldenGlow: Boolean(Number(row.golden_glow)),
     isHeartHorse: row.is_heart_horse === true || Number(row.is_heart_horse || 0) === 1,
+    countryCode: isCountryCode(row.country_code) ? row.country_code : "",
     frameStyle: FRAME_STYLES.includes(row.frame_style) ? row.frame_style : "black-iron",
     frameColor: row.frame_style === "custom" && isValidFrameColor(row.frame_color) ? row.frame_color.toLowerCase() : null,
     createdAt: row.created_at,

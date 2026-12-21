@@ -1595,3 +1595,23 @@ legend { padding: 0 4px; font-weight: 700; }
   color: #d6334f;
   font-size: 0.9em;
 }
+
+
+/* Country flag badge beside a horse's name (directory list + memorial sheet). */
+.country-flag {
+  display: inline-block;
+  vertical-align: middle;
+  height: 1em;
+  width: auto;
+  margin-left: 0.4em;
+  border-radius: 2px;
+}
+.country-flag-row { height: 0.95em; }
+.country-flag-sheet { height: 0.8em; margin-left: 0.45em; position: relative; top: -0.06em; }
+.horse-row strong img.country-flag-row {
+  width: auto;
+  height: 1.05em;
+  object-fit: contain;
+  border-radius: 2px;
+  background: transparent;
+}

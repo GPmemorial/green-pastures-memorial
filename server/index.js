@@ -70,6 +70,7 @@ import {
   VIDEO_MIME_TYPES,
   PLUSH_ITEMS,
 } from "../shared/shop.js";
+import { normalizeCountryCode, isCountryCode } from "../shared/countries.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const distDir = path.join(root, "dist");
@@ -157,6 +158,15 @@ function readHeartHorse(body) {
   if (raw === undefined || raw === null) return null;
   const value = String(raw).trim().toLowerCase();
   return ["1", "true", "on", "yes"].includes(value) ? 1 : 0;
+}
+
+// Optional country: accepts countryCode / country_code. Returns undefined when not sent,
+// "" for blank ("None / Not shown"), the uppercase code when valid, or null when invalid.
+function readCountryCode(body) {
+  if (!body) return undefined;
+  const raw = body.countryCode !== undefined ? body.countryCode : body.country_code;
+  if (raw === undefined || raw === null) return undefined;
+  return normalizeCountryCode(raw);
 }
 
 function cleanMultiline(value, max) {
@@ -723,6 +733,12 @@ app.post(
     const doorStyle = DOOR_STYLES.includes(req.body.doorStyle) ? req.body.doorStyle : "classic-oak";
     const goldenGlow = req.body.goldenGlow === "1" || req.body.goldenGlow === "true" ? 1 : 0;
     const isHeartHorse = readHeartHorse(req.body) ?? 0;
+    const countrySent = readCountryCode(req.body);
+    if (countrySent === null) {
+      res.status(400).json({ error: "Please choose a country from the list, or leave it blank." });
+      return;
+    }
+    const countryCode = countrySent ?? "";
     const email = clean(req.body.email, 120).toLowerCase();
     const emailUpdates = req.body.emailUpdates === "1" || req.body.emailUpdates === "true" ? 1 : 0;
 
@@ -757,8 +773,8 @@ app.post(
       `INSERT INTO memorials (
         id, horse_name, barn_name, birth_year, passing_year, tribute, photo_path,
         portrait_seed, location, slot_index, door_style, golden_glow, created_at,
-        email, email_updates, edit_token, stall_number, is_heart_horse
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(stall_number), 0) + 1 FROM memorials), ?)`,
+        email, email_updates, edit_token, stall_number, is_heart_horse, country_code
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(stall_number), 0) + 1 FROM memorials), ?, ?)`,
       [
         memorialId,
         horseName,
@@ -777,6 +793,7 @@ app.post(
         email ? emailUpdates : 0,
         editToken,
         isHeartHorse,
+        countryCode,
       ]
     );
 
@@ -832,9 +849,7 @@ app.get("/api/manage/:id", async (req, res) => {
   });
 });
 
-app.post(
-  "/api/manage/:id",
-  withPhoto(async (req, res) => {
+const updateManagedMemorial = withPhoto(async (req, res) => {
     const row = await requireOwner(req, res);
     if (!row) return;
     if (row.removed_at) {
@@ -852,6 +867,13 @@ app.post(
     // Leave the Heart Horse flag unchanged when an edit does not send it.
     const heartHorseSent = readHeartHorse(req.body);
     const isHeartHorse = heartHorseSent ?? (row.is_heart_horse === true || Number(row.is_heart_horse || 0) === 1 ? 1 : 0);
+    // Leave the country unchanged when an edit does not send it.
+    const countrySent = readCountryCode(req.body);
+    if (countrySent === null) {
+      res.status(400).json({ error: "Please choose a country from the list, or leave it blank." });
+      return;
+    }
+    const countryCode = countrySent ?? (isCountryCode(row.country_code) ? row.country_code : "");
     const email = clean(req.body.email, 120).toLowerCase();
     const emailUpdates = req.body.emailUpdates === "1" || req.body.emailUpdates === "true" ? 1 : 0;
     if (email && !validEmail(email)) {
@@ -864,7 +886,8 @@ app.post(
       `UPDATE memorials SET
         horse_name = ?, barn_name = ?, birth_year = ?, passing_year = ?, tribute = ?,
         door_style = ?, golden_glow = ?, photo_path = ?, email = ?, email_updates = ?,
-        is_heart_horse = ?
+        is_heart_horse = ?,
+        country_code = ?
        WHERE id = ?`,
       [
         horseName,
@@ -878,6 +901,7 @@ app.post(
         email || null,
         email ? emailUpdates : 0,
         isHeartHorse,
+        countryCode,
         row.id,
       ]
     );
@@ -886,8 +910,10 @@ app.post(
     }
 
     res.json({ memorial: await getMemorial(row.id) });
-  })
-);
+  });
+app.post("/api/manage/:id", updateManagedMemorial);
+app.put("/api/manage/:id", updateManagedMemorial);
+app.patch("/api/manage/:id", updateManagedMemorial);
 
 app.post("/api/manage/:id/remove", async (req, res) => {
   const row = await requireOwner(req, res);

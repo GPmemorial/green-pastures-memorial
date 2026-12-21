@@ -24,6 +24,18 @@ import { doorStyleLabel } from "./scene/world.js";
 import { loadImage, portraitDataUrl } from "./portraits.js";
 import { FRAME_SWATCHES, MEMORIAL_NOTE, formatPrice, frameItem, isHangingItem, isRibbonItem, memorialNoteItem, photoPack, plushItem, shopItem, GIFT_CARD } from "../shared/shop.js";
 import { shopArt } from "./shopArt.js";
+import { COUNTRY_OPTIONS } from "../shared/countries.js";
+import { flagImgHtml } from "./flags.js";
+
+// Optional "Country (optional)" dropdowns on Add My Horse and Manage Memorial.
+for (const select of document.querySelectorAll("select.country-select")) {
+  for (const country of COUNTRY_OPTIONS) {
+    const option = document.createElement("option");
+    option.value = country.code;
+    option.textContent = country.name;
+    select.append(option);
+  }
+}
 
 const $ = (id) => document.getElementById(id);
 const EDIT_KEY = "greenpastures.editKeys";
@@ -197,6 +209,8 @@ export function createUI({ world }) {
       const text = document.createElement("div");
       text.innerHTML = `<strong></strong><span></span>`;
       text.querySelector("strong").textContent = memorial.horseName;
+      const rowFlag = flagImgHtml(memorial.countryCode, "country-flag country-flag-row");
+      if (rowFlag) text.querySelector("strong").insertAdjacentHTML("beforeend", rowFlag);
       text.querySelector("span").textContent = [
         yearsOf(memorial),
         memorial.location === "barn" ? "Barn Aisle" : memorial.location === "paddock" ? "Paddock Gate" : "Pasture",
@@ -366,6 +380,8 @@ export function createUI({ world }) {
     `;
 
     body.querySelector("h2").textContent = memorial.horseName;
+    const sheetFlag = flagImgHtml(memorial.countryCode, "country-flag country-flag-sheet");
+    if (sheetFlag) body.querySelector("h2").insertAdjacentHTML("beforeend", sheetFlag);
     body.querySelector(".meta").textContent = [memorial.barnName, yearsOf(memorial)]
       .filter(Boolean)
       .join(" · ");
@@ -1563,6 +1579,7 @@ export function createUI({ world }) {
     form.emailUpdates.checked = Boolean(data.emailUpdates);
     form.goldenGlow.checked = Boolean(data.memorial.goldenGlow);
     form.isHeartHorse.checked = Boolean(data.memorial.isHeartHorse);
+    if (form.countryCode) form.countryCode.value = data.memorial.countryCode || "";
     const door = form.querySelector(`input[name="doorStyle"][value="${data.memorial.doorStyle}"]`);
     if (door) door.checked = true;
     $("manage-door-field").hidden = data.memorial.location !== "barn";
@@ -1735,6 +1752,7 @@ export function createUI({ world }) {
       data.set("doorStyle", form.doorStyle.value);
       data.set("goldenGlow", form.goldenGlow.checked ? "1" : "0");
       data.set("isHeartHorse", form.isHeartHorse.checked ? "1" : "0");
+      data.set("countryCode", form.countryCode ? form.countryCode.value : "");
       data.set("email", form.email.value);
       data.set("emailUpdates", form.emailUpdates.checked ? "1" : "0");
       const file = form.photo.files?.[0];
@@ -1928,6 +1946,7 @@ export function createUI({ world }) {
       data.set("doorStyle", form.doorStyle.value || "classic-oak");
       data.set("goldenGlow", form.goldenGlow.checked ? "1" : "0");
       data.set("isHeartHorse", form.isHeartHorse.checked ? "1" : "0");
+      data.set("countryCode", form.countryCode ? form.countryCode.value : "");
       data.set("email", form.email.value);
       data.set("emailUpdates", form.emailUpdates.checked ? "1" : "0");
       const file = form.photo.files?.[0];

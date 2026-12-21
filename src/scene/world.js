@@ -11,6 +11,8 @@ import {
   woodTexture,
 } from "./textures.js";
 import { buildPastureTrees } from "./trees.js";
+import { flagCanvas } from "../flags.js";
+import { isCountryCode } from "../../shared/countries.js";
 import { createSeasonSystem, seasonForDate, SEASONS } from "./seasons.js";
 
 const EYE = 1.62;
@@ -247,6 +249,19 @@ function nameplateTexture(memorial) {
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
+}
+
+
+// Country flag badge mounted just to the right of the brass nameplate.
+const flagTextureCache = new Map();
+function countryFlagTexture(code) {
+  if (!flagTextureCache.has(code)) {
+    const texture = new THREE.CanvasTexture(flagCanvas(code, 256));
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 8;
+    flagTextureCache.set(code, texture);
+  }
+  return flagTextureCache.get(code);
 }
 
 // Brass stall-number plaque ("STALL 1") mounted on each occupied stall or fence post.
@@ -1949,6 +1964,33 @@ export function createWorld(canvas, hooks = {}) {
   // Stall number plaque: on barn stalls it sits on the upper-left corner of the stall front,
   // above and beside the portrait, well clear of the nameplate, its ribbons, floor gifts and
   // any sticker near the nameplate. On paddock / pasture posts it caps the top of the post.
+
+  // Optional country flag: a small brass-framed badge to the right of the nameplate, vertically
+  // centred on it. Barn: the nameplate rim ends at x = 0.49 and the stall front at 0.83, so a
+  // 0.27-wide badge centred at x = 0.665 sits in the gap. Paddock / pasture: the plaque frame ends
+  // near x = 0.56, so the badge sits just outside it, clear of the nameplate and ribbons.
+  function addCountryFlag(group, memorial, location) {
+    const code = String(memorial?.countryCode || "").toUpperCase();
+    if (!isCountryCode(code)) return;
+    const barn = location === "barn";
+    const w = barn ? 0.27 : 0.25;
+    const h = w * 0.7;
+    const badge = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      new THREE.MeshBasicMaterial({
+        map: countryFlagTexture(code),
+        transparent: true,
+        depthWrite: false,
+        toneMapped: false,
+      })
+    );
+    if (barn) badge.position.set(0.49 + 0.035 + w / 2, BARN_PLATE_Y, 0.135);
+    else badge.position.set(0.45 + 0.03 + w / 2 + 0.1, 0.86, 0.245);
+    badge.renderOrder = 2;
+    badge.userData.countryFlag = code;
+    group.add(badge);
+  }
+
   function addStallNumberPlaque(group, memorial, location) {
     if (memorial.stallNumber == null) return;
     const barn = location === "barn";
@@ -2147,6 +2189,7 @@ export function createWorld(canvas, hooks = {}) {
       addHeartSticker(group, memorial);
       addShopAccents(group, memorial, addOfferings(group, memorial));
       addStallNumberPlaque(group, memorial, "barn");
+      addCountryFlag(group, memorial, "barn");
 
       const hit = new THREE.Mesh(
         new THREE.BoxGeometry(1.8, 2.7, 0.5),
@@ -2226,6 +2269,7 @@ export function createWorld(canvas, hooks = {}) {
       addHeartSticker(group, memorial);
       addShopAccents(group, memorial, addOfferings(group, memorial));
       addStallNumberPlaque(group, memorial, location);
+      addCountryFlag(group, memorial, location);
 
       const hit = new THREE.Mesh(
         new THREE.BoxGeometry(1.2, 2.0, 0.55),
