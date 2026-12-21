@@ -53,6 +53,10 @@ function yearsOf(memorial) {
   return years || "Remembered with love";
 }
 
+function stallLabel(memorial) {
+  return memorial?.stallNumber == null ? "" : `Stall #${memorial.stallNumber}`;
+}
+
 function placeOf(memorial) {
   if (memorial.location === "paddock") return "Paddock Gate · fence post";
   if (memorial.location === "pasture") return "Pasture · fence post";
@@ -195,7 +199,7 @@ export function createUI({ world }) {
       text.querySelector("strong").textContent = memorial.horseName;
       text.querySelector("span").textContent = `${yearsOf(memorial)} · ${
         memorial.location === "barn" ? "Barn Aisle" : memorial.location === "paddock" ? "Paddock Gate" : "Pasture"
-      }`;
+      }${stallLabel(memorial) ? ` · ${stallLabel(memorial)}` : ""}`;
       btn.append(img, text);
       btn.addEventListener("click", () => openMemorial(memorial.id, { walk: true }));
       if (savedOnly) {
@@ -362,7 +366,7 @@ export function createUI({ world }) {
       .join(" · ");
     body.querySelector(".tribute-copy").textContent =
       memorial.tribute || "A quiet place to remember them.";
-    body.querySelector(".place-line").textContent = placeOf(memorial);
+    body.querySelector(".place-line").textContent = [stallLabel(memorial), placeOf(memorial)].filter(Boolean).join(" · ");
     const t = memorial.tributes || {};
     body.querySelector(".counts").textContent = `${t.lantern || 0} lanterns · ${t.carrot || 0} carrots · ${
       t.apple || 0

@@ -249,6 +249,40 @@ function nameplateTexture(memorial) {
   return texture;
 }
 
+// Brass stall-number plaque ("STALL 1") mounted on each occupied stall or fence post.
+function stallNumberTexture(memorial) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#d9b46a";
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillStyle = "#8a6528";
+  ctx.fillRect(10, 10, 236, 236);
+  ctx.fillStyle = "#e3c27c";
+  ctx.fillRect(18, 18, 220, 220);
+  // Screw heads in the corners.
+  ctx.fillStyle = "#7a5a22";
+  for (const [x, y] of [[32, 32], [224, 32], [32, 224], [224, 224]]) {
+    ctx.beginPath();
+    ctx.arc(x, y, 6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const n = memorial.stallNumber;
+  ctx.fillStyle = "#3b2708";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "800 44px Nunito Sans, Arial, sans-serif";
+  ctx.fillText("STALL", 128, 70);
+  const digits = String(n);
+  ctx.font = `800 ${digits.length > 2 ? 104 : 132}px Fraunces, Georgia, serif`;
+  ctx.fillText(digits, 128, 162);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
 function portraitCanvas(memorial, image) {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
@@ -1844,6 +1878,28 @@ export function createWorld(canvas, hooks = {}) {
     });
   }
 
+  // Stall number plaque: on barn stalls it sits on the upper-left corner of the stall front,
+  // above and beside the portrait, well clear of the nameplate, its ribbons, floor gifts and
+  // any sticker near the nameplate. On paddock / pasture posts it caps the top of the post.
+  function addStallNumberPlaque(group, memorial, location) {
+    if (memorial.stallNumber == null) return;
+    const barn = location === "barn";
+    const size = barn ? 0.27 : 0.26;
+    const plaque = new THREE.Group();
+    const back = new THREE.Mesh(new THREE.BoxGeometry(size + 0.03, size + 0.03, 0.025), brassMat);
+    plaque.add(back);
+    const face = new THREE.Mesh(
+      new THREE.PlaneGeometry(size, size),
+      new THREE.MeshBasicMaterial({ map: stallNumberTexture(memorial), toneMapped: false })
+    );
+    face.position.z = 0.014;
+    plaque.add(face);
+    if (barn) plaque.position.set(0, 2.62, 0.15);
+    else plaque.position.set(0, 2.36, 0.2);
+    plaque.userData.stallNumber = memorial.stallNumber;
+    group.add(plaque);
+  }
+
   function addGrilleBars(group, y, height, skipCenter) {
     for (let i = -5; i <= 5; i += 1) {
       if (skipCenter && Math.abs(i) <= 1) continue;
@@ -1991,6 +2047,7 @@ export function createWorld(canvas, hooks = {}) {
 
       addLantern(group, 0.62, 2.15, 0.16, memorial.goldenGlow || (memorial.tributes?.lantern || 0) > 0);
       addShopAccents(group, memorial, addOfferings(group, memorial));
+      addStallNumberPlaque(group, memorial, "barn");
 
       const hit = new THREE.Mesh(
         new THREE.BoxGeometry(1.8, 2.7, 0.5),
@@ -2068,6 +2125,7 @@ export function createWorld(canvas, hooks = {}) {
       group.add(plate);
       addLantern(group, 0.42, 2.05, 0.18, memorial.goldenGlow || (memorial.tributes?.lantern || 0) > 0);
       addShopAccents(group, memorial, addOfferings(group, memorial));
+      addStallNumberPlaque(group, memorial, location);
 
       const hit = new THREE.Mesh(
         new THREE.BoxGeometry(1.2, 2.0, 0.55),

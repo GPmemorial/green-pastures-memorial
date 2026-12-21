@@ -16,6 +16,7 @@ import {
   addVideoSlot,
   nextSlot,
   initSchema,
+  assignStallNumbers,
   DOOR_STYLES,
   TRIBUTE_KINDS,
   BARN_SLOTS,
@@ -711,8 +712,8 @@ app.post(
       `INSERT INTO memorials (
         id, horse_name, barn_name, birth_year, passing_year, tribute, photo_path,
         portrait_seed, location, slot_index, door_style, golden_glow, created_at,
-        email, email_updates, edit_token
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        email, email_updates, edit_token, stall_number
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(stall_number), 0) + 1 FROM memorials))`,
       [
         memorialId,
         horseName,
@@ -956,6 +957,8 @@ async function start() {
   await initSchema();
   // Practice/demo horses and gifts are no longer seeded; the barn starts clean.
   await runCleanSlateOnce();
+  // Stall numbers: Henry = 1, Chase = 2, others by signup order (idempotent).
+  await assignStallNumbers();
   const expired = await purgeExpiredRemovals();
   for (const row of expired) {
     for (const photoPath of row.photoPaths || []) {

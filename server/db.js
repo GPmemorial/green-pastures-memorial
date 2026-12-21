@@ -155,6 +155,10 @@ export async function initSchema() {
   );
   await ensureColumn("checkout_orders", "note_message", "note_message TEXT");
 
+  // Sequential stall numbers: Sir Henry Roach is Stall 1, Chase is Stall 2, and each
+  // new horse signed up gets the next number in order.
+  await ensureColumn("memorials", "stall_number", "stall_number INTEGER");
+
   // $9.99 "Gift a Place in the Barn" e-gift cards (SQLite; Postgres uses migrations/007_gift_cards.sql).
   await exec(
     "CREATE TABLE IF NOT EXISTS gift_cards (" +
@@ -265,6 +269,7 @@ export async function serializeMemorial(row, { detail = false } = {}) {
     portraitSeed: Number(row.portrait_seed),
     location: row.location,
     slotIndex: Number(row.slot_index),
+    stallNumber: row.stall_number == null ? null : Number(row.stall_number),
     doorStyle: row.door_style,
     goldenGlow: Boolean(Number(row.golden_glow)),
     frameStyle: FRAME_STYLES.includes(row.frame_style) ? row.frame_style : "black-iron",
@@ -369,3 +374,58 @@ export async function applyFrameUpgrade(memorialId, frameStyle, frameColor = nul
   if (frameStyle === "custom" && !color) return;
   await run(`UPDATE memorials SET frame_style = ?, frame_color = ? WHERE id = ?`, [frameStyle, color, memorialId]);
 }
+
+// Give every memorial a permanent sequential stall number (signup order), with
+// Sir Henry Roach as Stall 1 and Chase as Stall 2, and put those two in the first
+// two barn stalls. Safe to run on every startup: once numbered, nothing changes,
+// and numbers are never reused (removed memorials keep theirs).
+export async function assignStallNumbers() {
+  const rows = await all(
+    `SELECT id, horse_name, barn_name, location, slot_index, stall_number, created_at FROM memorials ORDER BY created_at ASC, id ASC`
+  );
+  const norm = (v) => String(v || "").trim().toLowerCase();
+  const henry = rows.find((r) => norm(r.horse_name) === "sir henry roach") ||
+    rows.find((r) => norm(r.barn_name) === "henry" && norm(r.horse_name).includes("henry"));
+  const chase = rows.find((r) => norm(r.horse_name) === "chase" && r !== henry);
+
+  const taken = new Set(rows.filter((r) => r.stall_number != null).map((r) => Number(r.stall_number)));
+  let next = Math.max(0, ...taken) + 1;
+  const updates = [];
+  const claim = (row, wanted) => {
+    if (!row || row.stall_number != null) return;
+    let n = wanted;
+    if (n == null || taken.has(n)) n = next;
+    taken.add(n);
+    next = Math.max(next, n + 1);
+    row.stall_number = n;
+    updates.push([row.id, n]);
+  };
+  claim(henry, 1);
+  claim(chase, 2);
+  for (const row of rows) claim(row, null);
+  for (const [rowId, n] of updates) {
+    await run(`UPDATE memorials SET stall_number = ? WHERE id = ?`, [n, rowId]);
+  }
+  if (updates.length) {
+    console.log(`[stall-numbers] numbered ${updates.length} memorial(s): ${JSON.stringify(updates)}`);
+  }
+
+  // Physical placement: Henry in barn stall 1 (slot 0), Chase in barn stall 2 (slot 1).
+  if (henry && henry.location === "barn") await moveToSlot(henry, "barn", 0);
+  if (chase && chase.location === "barn") await moveToSlot(chase, "barn", 1);
+}
+
+async function moveToSlot(row, location, target) {
+  const current = await get(`SELECT slot_index FROM memorials WHERE id = ?`, [row.id]);
+  const from = Number(current?.slot_index);
+  if (from === target) return;
+  const occupant = await get(`SELECT id, slot_index FROM memorials WHERE location = ? AND slot_index = ?`, [location, target]);
+  // Park the moving horse on a temporary negative slot so the UNIQUE(location, slot_index) holds.
+  await run(`UPDATE memorials SET slot_index = ? WHERE id = ?`, [-1 - target, row.id]);
+  if (occupant) {
+    await run(`UPDATE memorials SET slot_index = ? WHERE id = ?`, [from, occupant.id]);
+  }
+  await run(`UPDATE memorials SET slot_index = ? WHERE id = ?`, [target, row.id]);
+  console.log(`[stall-numbers] moved ${row.horse_name} from ${location} slot ${from} to slot ${target}${occupant ? ` (swapped with ${occupant.id})` : ""}`);
+}
+
