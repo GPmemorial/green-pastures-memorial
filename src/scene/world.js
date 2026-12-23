@@ -1659,6 +1659,80 @@ export function createWorld(canvas, hooks = {}) {
         c.rotation.x = -0.3;
         group.add(c);
       });
+    } else if (itemId === "carrot") {
+      // $1.99 Carrot keepsake: three garden carrots with leafy tops, tied with twine, lying on a small cloth.
+      const cloth = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.004, 28), mat(0xf3e8d2, { roughness: 0.9 }));
+      cloth.scale.z = 0.8;
+      cloth.position.y = 0.002;
+      group.add(cloth);
+      const carrotMat = new THREE.MeshPhysicalMaterial({ color: 0xe8742a, roughness: 0.5, clearcoat: 0.25 });
+      [[-0.04, 0.018, 0.25], [0.0, 0.03, 0.0], [0.04, 0.018, -0.25]].forEach(([x, y, rot]) => {
+        const carrot = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.15, 18), carrotMat);
+        body.rotation.x = Math.PI / 2;
+        carrot.add(body);
+        for (let k = 0; k < 3; k += 1) {
+          const top = new THREE.Mesh(new THREE.ConeGeometry(0.007, 0.06, 6), mat(0x4f8334));
+          top.position.set((k - 1) * 0.012, (k === 1 ? 0.012 : 0), -0.1);
+          top.rotation.x = -Math.PI / 2 + (k === 1 ? 0.25 : 0);
+          carrot.add(top);
+        }
+        carrot.position.set(x, y, 0);
+        carrot.rotation.y = rot;
+        group.add(carrot);
+      });
+      const twine = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.004, 8, 24), mat(0xc9a04e, { roughness: 0.8 }));
+      twine.rotation.x = Math.PI / 2;
+      twine.scale.set(1, 0.55, 1);
+      twine.position.set(0, 0.03, -0.035);
+      group.add(twine);
+    } else if (itemId === "apple") {
+      // $1.99 Apple keepsake: a shiny red apple resting on a small cloth.
+      const cloth = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.004, 28), mat(0xf3e8d2, { roughness: 0.9 }));
+      cloth.position.y = 0.002;
+      group.add(cloth);
+      const apple = appleMesh(0xc2352b, 0.062);
+      apple.position.y = 0.058;
+      group.add(apple);
+    } else if (itemId === "wildflowers") {
+      // $1.99 Wildflowers keepsake: a small bunch of meadow blooms wrapped in kraft paper and tied with twine.
+      const paper = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.022, 0.09, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0xd9bd8e, roughness: 0.9, side: THREE.DoubleSide }));
+      paper.position.y = 0.045;
+      group.add(paper);
+      const twine = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.0035, 8, 20), mat(0x7a5a30, { roughness: 0.85 }));
+      twine.rotation.x = Math.PI / 2;
+      twine.position.y = 0.05;
+      group.add(twine);
+      const blooms = [
+        [-0.035, 0.13, 0.0, 0xf4f7fb, 0xf0c23a],
+        [0.0, 0.16, -0.02, 0xf7f3e6, 0xe0a92a],
+        [0.035, 0.135, 0.005, 0xf2cf3e, 0x8a5a1c],
+        [-0.018, 0.145, 0.03, 0xc9a4e0, 0xf6e08a],
+        [0.02, 0.15, 0.028, 0xf0a6b8, 0xf6e08a],
+      ];
+      blooms.forEach(([x, y, z, petalColor, centerColor]) => {
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.0035, y - 0.03, 6), mat(0x4f7a32));
+        stem.position.set(x / 2, (y + 0.03) / 2, z / 2);
+        stem.rotation.z = -x * 2.2;
+        stem.rotation.x = z * 2.2;
+        group.add(stem);
+        const head = new THREE.Group();
+        head.position.set(x, y, z);
+        head.rotation.x = -0.5;
+        for (let k = 0; k < 7; k += 1) {
+          const a = (k / 7) * Math.PI * 2;
+          const petal = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 8), mat(petalColor, { roughness: 0.6 }));
+          petal.scale.set(1.25, 0.32, 0.62);
+          petal.position.set(Math.cos(a) * 0.02, 0, Math.sin(a) * 0.02);
+          petal.rotation.y = -a;
+          head.add(petal);
+        }
+        const center = new THREE.Mesh(new THREE.SphereGeometry(0.011, 12, 8), mat(centerColor, { roughness: 0.6 }));
+        center.scale.y = 0.6;
+        center.position.y = 0.003;
+        head.add(center);
+        group.add(head);
+      });
     } else if (itemId === "memorial-lantern") {
       // $0.99 Memorial Lantern: a brass-framed glass lantern with a lit candle, standing on the floor.
       const brass = new THREE.MeshStandardMaterial({ color: 0xc9a04e, roughness: 0.32, metalness: 0.75 });

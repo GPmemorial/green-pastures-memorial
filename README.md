@@ -7,14 +7,14 @@ Inspired by the gentle walk-through feeling of [Light a Paw](https://lightapaw.c
 ## What visitors can do
 
 - Walk the barn and pasture on desktop or phone
-- Open a memorial to read the tribute, leave a free tribute (a carrot at barn stalls, or apples or wildflowers at the paddock and pasture), and sign the guestbook
+- Open a memorial to read the tribute, sign the free guestbook, and leave a shop keepsake such as a carrot, apple, or wildflowers
 - Add a horse with no account: one main portrait is free, barn stall or paddock plaque, stall door style, and a free Golden Glow preview
 - Optionally unlock extra photos with a photo pack: +1 Extra Photo for $1.99, or a Memory Album Pack — up to 6 photos for $1.99, then browse them in the memorial gallery
 - Optionally leave a private email to receive a direct link back to that horse
 - Browse or search every horse, share a direct link, and report a memorial or guestbook note
 - Open the Tack & Tribute Shop from a memorial to buy paid gifts such as saddles, ribbons, treats, halters, a hanging treat ball, lead ropes, and a bale of hay. Halters, treat balls, and ropes hang on hooks around the horse's framed portrait.
 
-Creating a memorial, leaving a simple carrot (barn stalls) or an apple or wildflowers (paddock and pasture), and signing the guestbook are free. The Memorial Lantern is a $0.99 shop keepsake. One main portrait is free with every memorial. Extra photo packs and shop items are optional paid add-ons. Halters, hanging treat balls, and ropes appear on brass and iron hooks around the portrait on the stall door or fence post. When `STRIPE_SECRET_KEY` is set, checkout goes through Stripe and the gift or photo pack is added only after payment succeeds. Without that key, checkout stays a preview so the app can still run locally. Live email sending will hook up to Resend or Postmark on launch.
+Creating a memorial and signing the guestbook are free. Signing the guestbook is the only free visitor action. The carrot, apple, and wildflowers are $1.99 shop keepsakes, and the Memorial Lantern is a $0.99 shop keepsake. One main portrait is free with every memorial. Extra photo packs and shop items are optional paid add-ons. Halters, hanging treat balls, and ropes appear on brass and iron hooks around the portrait on the stall door or fence post. When `STRIPE_SECRET_KEY` is set, checkout goes through Stripe and the gift or photo pack is added only after payment succeeds. Without that key, checkout stays a preview so the app can still run locally. Live email sending will hook up to Resend or Postmark on launch.
 
 Stripe webhook endpoint: `POST /api/stripe/webhook`. Set `STRIPE_WEBHOOK_SECRET` so paid checkouts are fulfilled even if the visitor does not return to the site. Do not commit Stripe keys.
 

@@ -153,6 +153,29 @@ export const SHOP_ITEMS = [
     priceCents: 199,
     blurb: "A reserve ribbon, still proudly given.",
   },
+  // $1.99 Carrot, Apple, and Wildflowers: formerly free visitor tributes, now keepsakes set in
+  // front of their stall or fence post. Earlier free tributes stay saved and still show.
+  {
+    id: "carrot",
+    category: "treats",
+    name: "Carrot",
+    priceCents: 199,
+    blurb: "A fresh garden carrot with leafy green tops, set in front of their stall or fence post.",
+  },
+  {
+    id: "apple",
+    category: "treats",
+    name: "Apple",
+    priceCents: 199,
+    blurb: "A shiny red apple with a little leaf, set in front of their stall or fence post.",
+  },
+  {
+    id: "wildflowers",
+    category: "treats",
+    name: "Wildflowers",
+    priceCents: 199,
+    blurb: "A small tied bunch of meadow wildflowers, set in front of their stall or fence post.",
+  },
   {
     id: "peppermint-tin",
     category: "treats",

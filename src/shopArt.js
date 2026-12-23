@@ -599,6 +599,66 @@ function memorialLantern(k) {
   '<path d="M44 124 L116 124" stroke="#fff3c9" stroke-width="1" opacity=".6"/>';
 }
 
+// $1.99 Carrot, Apple, and Wildflowers keepsakes (formerly free visitor tributes).
+function shopCarrot(k) {
+  const carrot = (x, y, rot, len) => '<g transform="translate(' + x + ' ' + y + ') rotate(' + rot + ')">' +
+    '<path d="M0 0 C-9 10 -8 ' + (len * 0.55) + ' -2 ' + len + ' C0 ' + (len + 3) + ' 2 ' + (len + 3) + ' 3 ' + len + ' C8 ' + (len * 0.55) + ' 9 10 0 0 Z" fill="#e8802a" stroke="#b85a16" stroke-width=".8"/>' +
+    '<path d="M-3 12 C-4 ' + (len * 0.5) + ' -2 ' + (len * 0.75) + ' -1 ' + (len * 0.9) + '" stroke="#f7ad63" stroke-width="2" fill="none" stroke-linecap="round"/>' +
+    [-14, -6, 4, 12, 22].map((yy) => '<path d="M-5 ' + (yy + 18) + ' Q0 ' + (yy + 20) + ' 5 ' + (yy + 17) + '" stroke="#c2621c" stroke-width=".9" fill="none" opacity=".6"/>').join("") +
+    '<path d="M0 1 C-2 -10 -8 -16 -6 -24 C-1 -19 0 -10 0 -2 Z" fill="#5f9438"/>' +
+    '<path d="M0 1 C1 -12 6 -18 8 -27 C10 -18 4 -9 1 -2 Z" fill="#4f8334"/>' +
+    '<path d="M0 1 C4 -8 12 -12 16 -18 C14 -10 7 -5 1 -1 Z" fill="#6aa342"/>' +
+    '<path d="M0 1 C-4 -7 -12 -10 -17 -15 C-13 -8 -6 -4 -1 -1 Z" fill="#6aa342"/>' +
+    '</g>';
+  return shadow +
+  '<ellipse cx="80" cy="128" rx="46" ry="9" fill="#f4ead6" stroke="#d8c49c" stroke-width="1"/>' +
+  carrot(58, 52, -32, 66) + carrot(100, 50, 30, 64) + carrot(80, 44, 0, 74) +
+  '<path d="M62 112 Q80 120 98 112" stroke="#c9a04e" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+  '<path d="M80 116 c-8 -8 -16 -2 -12 4 c3 4 9 2 12 -4 c3 6 9 8 12 4 c4 -6 -4 -12 -12 -4 Z" fill="#b8413a"/>';
+}
+
+function shopApple(k) {
+  return shadow +
+  '<ellipse cx="80" cy="126" rx="44" ry="8" fill="#f4ead6" stroke="#d8c49c" stroke-width="1"/>' +
+  '<path d="M80 50 C66 36 36 40 34 74 C32 102 52 126 68 126 C74 126 77 123 80 123 C83 123 86 126 92 126 C108 126 128 102 126 74 C124 40 94 36 80 50 Z" fill="url(#' + k + 'apple)"/>' +
+  '<path d="M80 50 C74 46 66 45 60 46" stroke="#7c1714" stroke-width="1" fill="none" opacity=".35"/>' +
+  '<path d="M80 48 C80 38 82 30 87 22" stroke="#5a3a1c" stroke-width="3.4" fill="none" stroke-linecap="round"/>' +
+  '<path d="M86 34 C96 22 112 22 118 28 C110 40 96 42 86 34 Z" fill="#5f8434" stroke="#3f5e22" stroke-width=".7"/>' +
+  '<path d="M88 34 C96 32 106 29 116 28" stroke="#9fc26a" stroke-width="1" fill="none"/>' +
+  '<ellipse cx="56" cy="66" rx="8" ry="14" transform="rotate(28 56 66)" fill="#ffffff" opacity=".38"/>' +
+  '<ellipse cx="104" cy="96" rx="5" ry="9" transform="rotate(-20 104 96)" fill="#ffd9a0" opacity=".18"/>';
+}
+
+function shopWildflowers(k) {
+  const bloom = (x, y, r, petal, center, n = 7) => {
+    let out = '<g transform="translate(' + x + ' ' + y + ')">';
+    for (let i = 0; i < n; i += 1) {
+      const a = (i / n) * 360;
+      out += '<ellipse cx="0" cy="' + (-r * 0.72) + '" rx="' + (r * 0.42) + '" ry="' + (r * 0.72) + '" transform="rotate(' + a + ')" fill="' + petal + '" stroke="#00000022" stroke-width=".5"/>';
+    }
+    out += '<circle r="' + (r * 0.36) + '" fill="' + center + '"/></g>';
+    return out;
+  };
+  const stem = (x1, y1) => '<path d="M80 124 Q' + ((80 + x1) / 2) + ' ' + ((124 + y1) / 2 + 6) + ' ' + x1 + ' ' + y1 + '" stroke="#4f7a32" stroke-width="2.4" fill="none" stroke-linecap="round"/>';
+  return shadow +
+  stem(40, 62) + stem(60, 44) + stem(80, 36) + stem(100, 46) + stem(120, 64) + stem(70, 58) + stem(92, 60) +
+  '<path d="M78 104 C64 100 54 106 50 116 C62 118 74 114 78 104 Z" fill="#5f8a38"/>' +
+  '<path d="M82 108 C94 102 106 106 112 116 C100 120 88 116 82 108 Z" fill="#6a9a40"/>' +
+  bloom(40, 58, 13, '#f4f7fb', '#f0c23a', 8) +
+  bloom(60, 40, 14, '#c9a4e0', '#f6e08a', 6) +
+  bloom(80, 32, 16, '#f7f3e6', '#e0a92a', 10) +
+  bloom(100, 42, 14, '#f2cf3e', '#8a5a1c', 8) +
+  bloom(120, 60, 13, '#f0a6b8', '#f6e08a', 6) +
+  bloom(70, 56, 9, '#9fb8ea', '#f0c23a', 6) +
+  bloom(92, 58, 9, '#fbfaf5', '#e0a92a', 8) +
+  // kraft paper wrap and twine
+  '<path d="M56 84 L104 84 L96 134 L64 134 Z" fill="#d9bd8e" stroke="#a98a58" stroke-width=".9" stroke-linejoin="round"/>' +
+  '<path d="M56 84 L80 96 L104 84" fill="none" stroke="#b8996a" stroke-width="1" opacity=".7"/>' +
+  '<path d="M66 86 L70 132 M94 86 L90 132" stroke="#c8a878" stroke-width="1" opacity=".6"/>' +
+  '<path d="M62 110 Q80 116 98 110" stroke="#7a5a30" stroke-width="2.4" fill="none"/>' +
+  '<path d="M80 113 c-7 -7 -14 -2 -10 3 c2 3 7 2 10 -3 c3 5 8 6 10 3 c4 -5 -3 -10 -10 -3 Z" fill="none" stroke="#7a5a30" stroke-width="1.8"/>';
+}
+
 const ART = {
   "memorial-lantern": memorialLantern,
   "western-saddle": westernSaddle,
@@ -612,6 +672,9 @@ const ART = {
   "blue-ribbon": (k) => rosette(k, "blue-ribbon"),
   "grand-champion": (k) => rosette(k, "grand-champion"),
   "reserve-champion": (k) => rosette(k, "reserve-champion"),
+  "carrot": shopCarrot,
+  "apple": shopApple,
+  "wildflowers": shopWildflowers,
   "peppermint-tin": peppermintTin,
   "sugar-cubes": sugarCubes,
   "treat-basket": treatBasket,

@@ -58,16 +58,6 @@ export async function unsubscribeMemorial(id, token) {
   );
 }
 
-export async function leaveTribute(id, kind) {
-  const data = await parse(
-    await fetch(`/api/memorials/${id}/tributes`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind }),
-    })
-  );
-  return data.memorial;
-}
 
 export async function signGuestbook(id, displayName, message) {
   const data = await parse(

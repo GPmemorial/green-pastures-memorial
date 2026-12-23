@@ -5,7 +5,6 @@ import {
   fetchMemorial,
   fetchMemorials,
   fetchShop,
-  leaveTribute,
   confirmCheckout,
   purchaseGift,
   purchasePhotoPack,
@@ -26,7 +25,6 @@ import { loadImage, portraitDataUrl } from "./portraits.js";
 import { FRAME_SWATCHES, MEMORIAL_NOTE, formatPrice, frameItem, isHangingItem, isRibbonItem, memorialNoteItem, photoPack, plushItem, shopItem, GIFT_CARD } from "../shared/shop.js";
 import { shopArt } from "./shopArt.js";
 import { COUNTRY_OPTIONS } from "../shared/countries.js";
-import { freeTributesFor } from "../shared/tributes.js";
 import { flagImgHtml } from "./flags.js";
 
 // Optional "Country (optional)" dropdowns on Add My Horse and Manage Memorial.
@@ -340,7 +338,6 @@ export function createUI({ world }) {
       <p class="place-line"></p>
       <div class="counts"></div>
       <p class="note-copy tribute-note"></p>
-      <div class="tribute-actions"></div>
       <button type="button" class="solid-btn wide" id="open-shop">Tack & Tribute Shop</button>
       <section class="memorial-notes" id="memorial-notes">
         <div class="memorial-notes-head">
@@ -387,31 +384,17 @@ export function createUI({ world }) {
       memorial.tribute || "A quiet place to remember them.";
     body.querySelector(".place-line").textContent = [stallLabel(memorial), placeOf(memorial)].filter(Boolean).join(" · ");
     const t = memorial.tributes || {};
-    // Free tribute buttons depend on the horse's place: carrots in the barn, apples and
-    // wildflowers at the paddock and pasture. The lantern is now a shop keepsake.
-    const freeTributes = freeTributesFor(memorial.location);
-    const tributeButtons = {
-      carrot: "Leave a carrot",
-      apple: "Leave an apple",
-      wildflower: "Leave wildflowers",
-    };
-    const actions = body.querySelector(".tribute-actions");
-    freeTributes.forEach((kind) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.dataset.tribute = kind;
-      btn.textContent = tributeButtons[kind];
-      actions.append(btn);
-    });
-    const freeNames = freeTributes.map((kind) => ({ carrot: "a simple carrot", apple: "an apple", wildflower: "wildflowers" })[kind]);
-    body.querySelector(".tribute-note").textContent = `Leaving ${freeNames.join(" or ")} and signing the guestbook are free. A Memorial Lantern can be left from the shop.`;
-    // Counts keep every saved tribute, including lanterns lit before the lantern moved to the shop
-    // and any earlier tributes that are no longer offered for this place.
+    // Free visitor tributes are discontinued. Signing the guestbook is the only free visitor
+    // action; a carrot, apple, or wildflowers can be left from the shop.
+    body.querySelector(".tribute-note").textContent =
+      "Signing the guestbook is free. A carrot, apple, wildflowers, or a Memorial Lantern can be left from the shop.";
+    // Counts keep every saved tribute, including earlier free tributes and lanterns lit before
+    // the lantern moved to the shop.
     const countLabels = { lantern: ["lantern", "lanterns"], carrot: ["carrot", "carrots"], apple: ["apple", "apples"], wildflower: ["wildflower", "wildflowers"] };
     const countParts = [];
     ["lantern", "carrot", "apple", "wildflower"].forEach((kind) => {
       const n = Number(t[kind] || 0);
-      if (freeTributes.includes(kind) || n > 0) countParts.push(`${n} ${n === 1 ? countLabels[kind][0] : countLabels[kind][1]}`);
+      if (n > 0) countParts.push(`${n} ${n === 1 ? countLabels[kind][0] : countLabels[kind][1]}`);
     });
     Object.keys(t).forEach((kind) => {
       if (!countLabels[kind] && Number(t[kind]) > 0) countParts.push(`${t[kind]} ${kind}`);
@@ -564,19 +547,6 @@ export function createUI({ world }) {
     });
     body.querySelector("#open-shop").addEventListener("click", () => openShop(memorial));
 
-    body.querySelectorAll("[data-tribute]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        try {
-          const updated = await leaveTribute(memorial.id, btn.dataset.tribute);
-          state.current = updated;
-          await refreshList();
-          await renderMemorial(updated);
-          toast("Your tribute was left with care.");
-        } catch (err) {
-          toast(err.message);
-        }
-      });
-    });
 
     body.querySelector("#share-current").addEventListener("click", async () => {
       const url = `${location.origin}/#/horse/${memorial.id}`;
